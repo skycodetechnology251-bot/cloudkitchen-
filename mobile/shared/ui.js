@@ -10,15 +10,9 @@ let reduceMotion = false;
 AccessibilityInfo.isReduceMotionEnabled?.().then((v) => { reduceMotion = v; });
 
 /** Frosted "liquid glass" surface. */
-export function Glass({ style, children, intensity = 40, tint = 'light', strong = false }) {
-  const base = [styles.glass, strong && { backgroundColor: 'rgba(255,255,255,0.72)' }, style];
-  if (!blurOK) return <View style={[...base, { backgroundColor: 'rgba(255,255,255,0.92)' }]}>{children}</View>;
-  return (
-    <View style={[base, { overflow: 'hidden' }]}>
-      <BlurView intensity={intensity} tint={tint} style={StyleSheet.absoluteFill} />
-      {children}
-    </View>
-  );
+export function Glass({ style, children, strong = false }) {
+  // Concept design: plain white cards with a hairline border and a soft shadow (no frosted glass).
+  return <View style={[styles.glass, { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(18,48,42,0.07)' }, strong && { shadowOpacity: 0.12 }, style]}>{children}</View>;
 }
 
 /** Slow-drifting colour blobs behind the glass. */
