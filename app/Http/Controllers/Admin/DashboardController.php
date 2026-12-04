@@ -51,6 +51,7 @@ class DashboardController extends Controller
             ->selectRaw('count(*) as n, coalesce(sum(total_paise),0) as s')->first();
         $t = $day($today);
         $y = $day($yday);
+        $lw = $day($now->copy()->subDays(7)->toDateString()); // same day last week
 
         $status = $orders()->whereDate('service_date', $today)->where('status', '!=', 'awaiting_payment')
             ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n);
@@ -67,43 +68,52 @@ class DashboardController extends Controller
         $byMeal = $orders()->whereDate('service_date', $today)->whereIn('payment_status', self::PAID)
             ->selectRaw("meal, count(*) as n, coalesce(sum(total_paise),0) as s, sum(case when status = 'delivered' then 1 else 0 end) as done, sum(case when status in ('confirmed','accepted','preparing','packed','picked_up') then 1 else 0 end) as open")
             ->groupBy('meal')->get()->keyBy('meal');
-        $menuToday = $scope(DailyMenu::query())->whereDate('service_date', $today)->where('status', 'open')->selectRaw('meal, count(*) as n')->groupBy('meal')->pluck('n', 'meal');
+        $menuToday = $scope(DailyMenu::query())->whereDate('service_date', $today)->where('status', 'open')
+            ->selectRaw('meal, count(*) as n, coalesce(sum(capacity),0) as cap, coalesce(sum(sold),0) as sold')->groupBy('meal')->get()->keyBy('meal');
         $menuTomorrow = $scope(DailyMenu::query())->whereDate('service_date', $tomorrow)->where('status', 'open')->selectRaw('kitchen_id, meal, count(*) as n')->groupBy('kitchen_id', 'meal')->get();
         $meals = collect(Meals::enabled())->map(function ($m, $k) use ($byMeal, $menuToday, $now) {
             $row = $byMeal->get($k);
             [$h, $mi] = array_map('intval', explode(':', $m['cutoff']));
             $cut = $now->copy()->setTime($h, $mi);
             return $m + ['orders' => (int) ($row->n ?? 0), 'sales' => (int) ($row->s ?? 0), 'done' => (int) ($row->done ?? 0), 'open' => (int) ($row->open ?? 0),
-                'dishes' => (int) ($menuToday[$k] ?? 0), 'closed' => $now->gte($cut), 'cutoff_at' => $cut];
+                'dishes' => (int) ($menuToday[$k]->n ?? 0), 'capacity' => (int) ($menuToday[$k]->cap ?? 0), 'sold' => (int) ($menuToday[$k]->sold ?? 0),
+                'closed' => $now->gte($cut), 'soon' => $now->lt($cut) && $now->diffInMinutes($cut) <= 60, 'cutoff_at' => $cut];
         });
 
         // To-do list in plain words.
         $todo = [];
+        $doneTasks = 0;
         foreach ($kitchens as $k) {
             foreach (Meals::enabled() as $mk => $m) {
                 $n = (int) ($menuTomorrow->first(fn ($x) => $x->kitchen_id == $k->id && $x->meal === $mk)->n ?? 0);
-                if (! $n && $u->hasPermission('menu.publish')) {
-                    $todo[] = ['tone' => 'amber', 'icon' => $m['icon'], 'text' => "Publish tomorrow's {$m['label']} menu".($kitchens->count() > 1 ? " · {$k->name}" : ''),
-                        'href' => route('admin.menus.index', ['kitchen' => $k->id, 'date' => $tomorrow, 'meal' => $mk]), 'cta' => 'Plan menu'];
+                if (! $u->hasPermission('menu.publish')) {
+                    continue;
                 }
+                if ($n) {
+                    $doneTasks++;
+                    continue;
+                }
+                $todo[] = ['tone' => 'amber', 'icon' => $m['icon'], 'text' => "Publish tomorrow's {$m['label']} menu".($kitchens->count() > 1 ? " · {$k->name}" : ''),
+                    'desc' => 'Pick the dishes so customers can order before the '.Carbon::createFromFormat('H:i', $m['cutoff'])->format('g:i A').' cut-off.',
+                    'href' => route('admin.menus.index', ['kitchen' => $k->id, 'date' => $tomorrow, 'meal' => $mk]), 'cta' => 'Publish menu'];
             }
         }
         $waiting = $status['confirmed'] ?? 0;
         if ($waiting && $u->hasPermission('kitchen.board') && $kitchens->first()) {
-            $todo[] = ['tone' => 'blue', 'icon' => '🔔', 'text' => "{$waiting} new ".($waiting === 1 ? 'order is' : 'orders are').' waiting to be accepted', 'href' => route('admin.kitchen', $kitchens->first()), 'cta' => 'Open kitchen board'];
+            $todo[] = ['tone' => 'blue', 'icon' => '🔔', 'text' => "{$waiting} new ".($waiting === 1 ? 'order is' : 'orders are').' waiting to be accepted', 'desc' => 'Accept them on the kitchen board so cooking can start.', 'urgent' => true, 'href' => route('admin.kitchen', $kitchens->first()), 'cta' => 'Open kitchen board'];
         }
         $low = DailyMenu::with('dish:id,name', 'kitchen:id,name')->whereDate('service_date', $today)->where('status', 'open')
             ->whereIn('kitchen_id', $kitchens->pluck('id'))->whereRaw('capacity - sold - reserved <= ?', [10])->orderByRaw('capacity - sold - reserved')->limit(6)->get();
         if ($low->count() && $u->hasPermission('menu.publish')) {
-            $todo[] = ['tone' => 'coral', 'icon' => '🍲', 'text' => $low->count().' '.($low->count() === 1 ? 'dish is' : 'dishes are').' almost sold out today', 'href' => route('admin.menus.index', ['date' => $today]), 'cta' => 'Add portions'];
+            $todo[] = ['tone' => 'coral', 'icon' => '🍲', 'text' => $low->count().' '.($low->count() === 1 ? 'dish is' : 'dishes are').' almost sold out today', 'desc' => 'Add portions if the kitchen can cook more, or let them sell out.', 'href' => route('admin.menus.index', ['date' => $today]), 'cta' => 'Add portions'];
         }
         $toReview = Dish::where('is_active', true)->whereNull('reviewed_at')->count();
         if ($toReview && $u->hasPermission('menu.edit')) {
-            $todo[] = ['tone' => 'purple', 'icon' => '🩺', 'text' => "{$toReview} ".($toReview === 1 ? 'dish is' : 'dishes are').' waiting for the dietitian', 'href' => route('admin.dishes.index'), 'cta' => 'See dishes'];
+            $todo[] = ['tone' => 'purple', 'icon' => '🩺', 'text' => "{$toReview} ".($toReview === 1 ? 'dish is' : 'dishes are').' waiting for the dietitian', 'desc' => 'Check their nutrition details so they can show the dietitian tag.', 'href' => route('admin.dishes.index'), 'cta' => 'See dishes'];
         }
         $riders = $ids === null ? User::where('on_duty', true)->count() : User::where('on_duty', true)->whereHas('kitchens', fn ($k) => $k->whereIn('kitchens.id', $ids))->count();
         if (! $riders && $meals->sum('open') > 0) {
-            $todo[] = ['tone' => 'coral', 'icon' => '🛵', 'text' => 'No rider is on duty but orders are waiting for delivery', 'href' => route('admin.staff.index'), 'cta' => 'See staff'];
+            $todo[] = ['tone' => 'coral', 'icon' => '🛵', 'text' => 'No rider is on duty but orders are waiting for delivery', 'desc' => 'Call a rider or ask one to switch on duty in the rider app.', 'urgent' => true, 'href' => route('admin.staff.index'), 'cta' => 'See staff'];
         }
 
         // Details (charts).
@@ -125,6 +135,7 @@ class DashboardController extends Controller
 
         return view('admin.dashboard', [
             'today' => ['orders' => (int) $t->n, 'sales' => (int) $t->s], 'yday' => ['orders' => (int) $y->n, 'sales' => (int) $y->s],
+            'lastWeek' => ['orders' => (int) $lw->n, 'sales' => (int) $lw->s], 'doneTasks' => $doneTasks,
             'pipeline' => $pipeline, 'status' => $status, 'cancelled' => $cancelled, 'meals' => $meals, 'todo' => $todo,
             'week' => $week, 'channels' => $channels, 'top' => $top, 'branches' => $branches, 'low' => $low, 'riders' => $riders,
             'newCustomers' => $ids === null ? User::whereNull('role_id')->where('created_at', '>=', $now->copy()->startOfDay()->utc())->count() : null,

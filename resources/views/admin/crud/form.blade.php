@@ -40,4 +40,13 @@
   </div>
   <button class="btn">Save</button>
 </form>
+@if($route === 'admin.staff' && $item->exists)
+<script>
+  // Changing someone's access (role, branches or switching them off) asks first.
+  (function () {
+    var f = document.currentScript.previousElementSibling, watch = 'select[name=role_id],input[name="kitchens[]"],input[name=is_active]';
+    f.querySelectorAll(watch).forEach(function (el) { el.addEventListener('change', function () { f.setAttribute('data-confirm', 'Change what {{ addslashes($item->name) }} can see and do? They get the new access the next time they open a page.'); }); });
+  })();
+</script>
+@endif
 @endsection

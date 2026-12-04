@@ -1,5 +1,19 @@
 @extends('layouts.admin')
 @section('title', 'Overview')
+@section('context')
+  @if($canPickAll)
+    <form method="get" class="row" style="gap:6px;flex-wrap:nowrap">
+      <label for="branch" class="small" style="font-weight:800;color:var(--muted)">Showing</label>
+      <select id="branch" name="branch" onchange="this.form.submit()" aria-label="Show numbers for">
+        @if(auth()->user()->seesAllKitchens() || $allKitchens->count() > 1)<option value="all" @selected(! $branch)>All branches</option>@endif
+        @foreach($allKitchens as $k)<option value="{{ $k->id }}" @selected($branch?->id === $k->id)>{{ $k->name }}</option>@endforeach
+      </select>
+      <noscript><button class="btn small">Show</button></noscript>
+    </form>
+  @else
+    <span class="chip" style="font-size:13px;padding:8px 12px">{{ $scope }}</span>
+  @endif
+@endsection
 @section('content')
 @php
   $u = auth()->user();
@@ -71,80 +85,82 @@
 @endphp
 
 
-{{-- Header: greeting + branch picker --}}
-<section class="dash-hero" style="padding:20px 24px">
-  <div class="row between" style="align-items:center;gap:14px">
-    <div>
-      <h1 style="font-size:28px">Good {{ $hour < 12 ? 'morning' : ($hour < 17 ? 'afternoon' : 'evening') }}, {{ strtok($u->name, ' ') }} 👋</h1>
-      <p style="margin:4px 0 0;opacity:.92;font-weight:600">{{ $now->format('l, j F') }} · here is your day at a glance.</p>
-    </div>
-    @if($canPickAll)
-      <form method="get" class="dash-pick">
-        <label for="branch" style="font-weight:800;font-size:13px;opacity:.9">Showing</label>
-        <select id="branch" name="branch" onchange="this.form.submit()">
-          @if(auth()->user()->seesAllKitchens() || $allKitchens->count() > 1)<option value="all" @selected(! $branch)>🏪 All branches</option>@endif
-          @foreach($allKitchens as $k)<option value="{{ $k->id }}" @selected($branch?->id === $k->id)>{{ $k->name }}</option>@endforeach
-        </select>
-      </form>
-    @else
-      <span class="chip" style="background:rgba(255,255,255,.22);color:#fff;font-size:14px;padding:8px 14px">🏪 {{ $scope }}</span>
-    @endif
+{{-- Header: greeting | page title --}}
+<section class="ov-head">
+  <div>
+    <h1>Good {{ $hour < 12 ? 'morning' : ($hour < 17 ? 'afternoon' : 'evening') }}, {{ strtok($u->name, ' ') }} 👋</h1>
+    <p>{{ $now->format('l, j F') }}</p>
+  </div>
+  <div>
+    <div class="ov-title">Overview</div>
+    <p>{{ $scope }} at a glance: today's jobs, meals and key numbers.</p>
   </div>
 </section>
 
-{{-- 1. What to do --}}
+{{-- 1. What to do today --}}
+@php $totalTasks = count($todo) + $doneTasks; @endphp
 <section class="panel" style="margin-bottom:18px">
-  <h2 style="font-size:20px">✅ What to do today</h2>
-  <div class="sub">The most important things first. Tap a button to go straight there.</div>
-  @if($todo)
-    <div class="todo">
-      @foreach($todo as $t)
-        <a class="todo-i t-{{ $t['tone'] }}-soft" href="{{ $t['href'] }}"><span class="todo-e">{{ $t['icon'] }}</span><span class="todo-t">{{ $t['text'] }}</span><span class="btn small">{{ $t['cta'] }} →</span></a>
-      @endforeach
-    </div>
-  @else
-    <div class="soft s-green" style="padding:16px;font-weight:700">🎉 All done! Menus are published and nothing is waiting for you.</div>
-  @endif
+  <div class="panel-head">
+    <div><h2>What to do today</h2><div class="sub">Do these to keep service on track. Each button takes you straight there.</div></div>
+    @if($totalTasks)
+      <div class="done-meter" role="img" aria-label="{{ $doneTasks }} of {{ $totalTasks }} tasks done">{{ $doneTasks }} of {{ $totalTasks }} tasks done<div class="bar"><i style="width:{{ round($doneTasks / $totalTasks * 100) }}%"></i></div></div>
+    @endif
+  </div>
+  @forelse($todo as $t)
+    <a class="task {{ ! empty($t['urgent']) ? 't-urgent' : '' }}" href="{{ $t['href'] }}">
+      <span class="task-ico" aria-hidden="true">{{ $t['icon'] }}</span>
+      <span class="task-t"><b>{{ $t['text'] }}</b>@if(! empty($t['desc']))<span>{{ $t['desc'] }}</span>@endif</span>
+      <span class="btn small">{{ $t['cta'] }} ›</span>
+    </a>
+  @empty
+    <div class="empty-note"><span style="font-size:24px" aria-hidden="true">🎉</span> All done. Tomorrow's menus are published and nothing is waiting for you.</div>
+  @endforelse
 </section>
 
 {{-- 2. Today's meals --}}
-<h2 style="font-size:20px;margin:0 0 10px">🍽️ Today's meals</h2>
-<div class="meal-cards" style="margin-bottom:18px">
+<div class="panel-head"><h2>Today's meals</h2></div>
+<div class="meal-grid">
   @foreach($meals as $k => $m)
-    <a class="meal-card" href="{{ route('admin.menus.index', ['date' => $now->toDateString(), 'meal' => $k] + ($branch ? ['kitchen' => $branch->id] : [])) }}" style="--mc:{{ $m['color'] }}">
-      <div class="row between" style="flex-wrap:nowrap"><span class="mc-t">{{ $m['icon'] }} {{ $m['label'] }}</span><span class="chip" style="background:{{ $m['closed'] ? '#EEF1F0' : $m['color'].'22' }};color:{{ $m['closed'] ? '#56706A' : $m['color'] }}">{{ $m['closed'] ? 'Orders closed' : 'Open till '.$m['cutoff_at']->format('g:i A') }}</span></div>
-      <div class="mc-n">{{ $m['orders'] }} <small>{{ $m['orders'] === 1 ? 'order' : 'orders' }}</small></div>
-      <div class="mc-bar"><span style="width:{{ $m['orders'] ? round($m['done'] / $m['orders'] * 100) : 0 }}%"></span></div>
-      <div class="small" style="color:#405A54">{{ $m['done'] }} delivered · {{ $m['open'] }} in progress · ₹{{ number_format($m['sales'] / 100) }}</div>
-      <div class="small muted">{{ $m['dishes'] ? $m['dishes'].' dishes on today’s menu' : 'No menu today' }} · delivery {{ str_replace('-', '–', $m['slots'][0] ?? '') }}</div>
+    @php
+      $state = ! $m['dishes'] ? ['none', 'No menu'] : ($m['closed'] ? ['closed', 'Orders closed'] : ($m['soon'] ? ['soon', 'Closing soon'] : ['open', 'Open']));
+      $cap = $m['capacity'];
+    @endphp
+    <a class="mealc" href="{{ route('admin.menus.index', ['date' => $now->toDateString(), 'meal' => $k] + ($branch ? ['kitchen' => $branch->id] : [])) }}" style="--mc:{{ $m['color'] }}" aria-label="{{ $m['label'] }}: {{ $m['orders'] }} orders, {{ $state[1] }}">
+      <div class="mealc-top">
+        <span class="mealc-ico" aria-hidden="true">{{ $m['icon'] }}</span>
+        <span><b>{{ $m['label'] }}</b><small>Orders: {{ $m['orders'] }}</small></span>
+        <span class="pill {{ $state[0] }}">{{ $state[1] }}</span>
+      </div>
+      <div class="mealc-row"><span>🕘 Cut-off {{ $m['cutoff_at']->format('g:i A') }}</span><span>{{ $cap ? $m['sold'].' / '.$cap.' portions' : 'Delivery '.str_replace('-', '–', $m['slots'][0] ?? '') }}</span></div>
+      <div class="bar" role="img" aria-label="{{ $cap ? $m['sold'].' of '.$cap.' portions sold' : 'no portions set' }}"><i style="width:{{ $cap ? min(100, round($m['sold'] / $cap * 100)) : 0 }}%"></i></div>
+      <div class="small muted">{{ $m['done'] }} delivered · {{ $m['open'] }} in progress · {{ $m['dishes'] }} {{ $m['dishes'] === 1 ? 'dish' : 'dishes' }}</div>
     </a>
   @endforeach
 </div>
 
 {{-- 3. Today in numbers --}}
-<h2 style="font-size:20px;margin:0 0 10px">📊 Today in numbers</h2>
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:18px">
-  @php
-    $diffO = $today['orders'] - $yday['orders'];
-    $diffS = $today['sales'] - $yday['sales'];
-    $simple = [
-      ['Money received today', $rs($today['sales']), $diffS === 0 ? 'Same as yesterday' : $rs(abs($diffS)).($diffS > 0 ? ' more than yesterday' : ' less than yesterday'), 'purple', 'rupee'],
-      ['Orders today', number_format($today['orders']), $diffO === 0 ? 'Same as yesterday' : abs($diffO).($diffO > 0 ? ' more than yesterday' : ' fewer than yesterday'), 'blue', 'bag'],
-      ['Delivered', number_format($delivered), $onWay.' on the way now · '.$inKitchen.' in the kitchen', 'green', 'bike'],
-      $newCustomers !== null ? ['New customers', number_format($newCustomers), 'signed up today', 'pink', 'users'] : ['Riders on duty', number_format($riders), 'ready to deliver', 'pink', 'bike'],
-    ];
-  @endphp
-  @foreach($simple as [$label, $value, $sub, $tone, $icon])
-    <div class="kpi t-{{ $tone }}">
-      <span class="kpi-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $svg[$icon] !!}</svg></span>
-      <div class="kpi-label">{{ $label }}</div><div class="kpi-value">{{ $value }}</div><div class="kpi-sub">{{ $sub }}</div>
+@php
+  $vs = function ($a, $b) { if (! $b) { return [$a ? 'New today' : 'Same as last week', $a ? 'up' : 'flat']; } $p = round(($a - $b) / $b * 100, 1); return [$p == 0 ? 'Same as last week' : ($p > 0 ? '▲ +' : '▼ ').$p.'% vs last week', $p > 0 ? 'up' : ($p < 0 ? 'down' : 'flat')]; };
+  $tiles = [
+    ['Money received', $rs($today['sales']), $vs($today['sales'], $lastWeek['sales']), 'green', 'rupee'],
+    ['Orders', number_format($today['orders']), $vs($today['orders'], $lastWeek['orders']), 'blue', 'bag'],
+    ['Delivered', number_format($delivered), [$onWay.' on the way · '.$inKitchen.' in the kitchen', 'flat'], 'amber', 'bike'],
+    $newCustomers !== null ? ['New customers', number_format($newCustomers), ['signed up today', 'flat'], 'pink', 'users'] : ['Riders on duty', number_format($riders), ['ready to deliver', 'flat'], 'pink', 'bike'],
+  ];
+@endphp
+<div class="panel-head"><h2>Today in numbers</h2></div>
+<div class="kpi2-grid">
+  @foreach($tiles as [$label, $value, [$diff, $dir], $tone, $icon])
+    <div class="kpi2 k-{{ $tone }}">
+      <span class="k-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{!! $svg[$icon] !!}</svg></span>
+      <span class="k-l">{{ $label }}</span><span class="k-v">{{ $value }}</span><span class="k-d {{ $dir }}">{{ $diff }}</span>
     </div>
   @endforeach
 </div>
 
 {{-- Shortcuts --}}
 @if($actions)
-  <h2 style="font-size:20px;margin:0 0 10px">⚡ Shortcuts</h2>
+  <div class="panel-head"><h2>Shortcuts</h2></div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:18px">
     @foreach($actions as [$href, $title, $sub, $icon, $tone])
       <a href="{{ $href }}" class="soft s-{{ $tone }} tile">
@@ -157,7 +173,7 @@
 
 {{-- 4. More details --}}
 <details class="dash-more" @if(request('details')) open @endif>
-  <summary>📈 More details — sales chart, order pipeline, branches, top dishes and latest orders</summary>
+  <summary><span class="ico i-sky" style="width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:#fff" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span>More details<br><span class="small muted" style="font-weight:600">Sales chart, order pipeline, branches, top dishes and latest orders</span></span><span class="chev" aria-hidden="true">⌄</span></summary>
   <div style="margin-top:16px">
 {{-- Sales chart + status donut --}}
 <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin-bottom:18px" id="dash-row1">

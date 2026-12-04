@@ -59,7 +59,7 @@
           @if(auth()->user()->hasPermission('pos.use'))<a class="btn ghost small" href="{{ route('admin.pos', $b) }}">POS</a>@endif
           @if(auth()->user()->hasPermission('kitchen.board'))<a class="btn ghost small" href="{{ route('admin.kitchen', $b) }}">Kitchen board</a>@endif
           <form method="post" action="{{ route('admin.branches.toggle', $b) }}" style="margin-left:auto">@csrf
-            <button class="btn ghost small">{{ $b->is_open ? 'Close for orders' : 'Open for orders' }}</button></form>
+            <button class="btn ghost small" @if($b->is_open) data-confirm="Close {{ $b->name }} for orders? Customers in its area will not be able to order from this branch until you open it again." @endif>{{ $b->is_open ? 'Close for orders' : 'Open for orders' }}</button></form>
         </div>
       </div>
     </article>

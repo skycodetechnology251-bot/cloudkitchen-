@@ -43,11 +43,15 @@
       ['Money', [['admin.expenses.index', 'Purchases & expenses', 'expenses.edit', 'cart', 'amber'], ['admin.reports', 'Reports', 'fin.reports', 'chart', 'sky'], ['admin.salaries', 'Salaries & payroll', 'staff.salary', 'wallet', 'green']]],
       ['Team & settings', [['admin.staff.index', 'Staff', 'staff.manage', 'users', 'blue'], ['admin.roles.index', 'Roles & permissions', 'staff.roles', 'shield', 'purple'], ['admin.branding', 'Branding', 'settings.manage', 'palette', 'pink'], ['admin.settings.index', 'Integrations', 'settings.manage', 'plug', 'sky'], ['admin.system', 'System & updates', 'settings.manage', 'cog', 'grey']]],
     ])
+    @php($crumbGroup = null)
     @foreach($groups as [$gname, $glinks])
       @php($visible = array_filter($glinks, fn ($l) => ! $l[2] || $u->hasPermission($l[2])))
       @if($visible)
         <div class="grp">{{ $gname }}</div>
         @foreach($visible as [$name, $label, $perm, $icon, $color])
+          @if(request()->routeIs(str_replace('.index', '', $name).'*'))
+            @php($crumbGroup = $gname)
+          @endif
           <a href="{{ route($name) }}" class="{{ request()->routeIs(str_replace('.index', '', $name).'*') ? 'on' : '' }}" @if(request()->routeIs(str_replace('.index', '', $name).'*')) aria-current="page" @endif>
             <span class="ico i-{{ $color }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ic[$icon] !!}</svg></span>{{ $label }}
           </a>
@@ -68,7 +72,12 @@
   <main class="main stagger">
     {{-- Top bar: POS is one tap away on every staff page --}}
     <header class="topbar" role="banner">
-      <div class="topbar-title">@yield('title', 'Staff')</div>
+      <nav class="topbar-title crumbs" aria-label="You are here">
+        <span class="crumb-home">{{ \App\Support\Brand::name() }}</span>
+        @if($crumbGroup)<span class="crumb-sep" aria-hidden="true">›</span><span class="crumb-grp">{{ $crumbGroup }}</span>@endif
+        <span class="crumb-sep" aria-hidden="true">›</span><b aria-current="page">@yield('title', 'Staff')</b>
+      </nav>
+      @hasSection('context')<div class="topbar-context">@yield('context')</div>@endif
       @if($u->hasPermission('pos.use'))
         <div class="pos-launch">
           <a href="{{ $posKitchen ? route('admin.pos', $posKitchen) : route('admin.pos.open') }}" class="btn pos-btn {{ request()->routeIs('admin.pos*') ? 'on' : '' }}" aria-label="Open POS">
@@ -88,7 +97,7 @@
           @endif
         </div>
       @endif
-      <div class="topbar-user"><span class="small"><b>{{ $u->name }}</b> · {{ $u->role->name }}</span></div>
+      <div class="topbar-user"><span class="avatar-chip" aria-hidden="true">{{ strtoupper(mb_substr($u->name, 0, 1)) }}</span><span class="small"><b>{{ strtok($u->name, ' ') }}</b><br><span class="muted">{{ $u->role->name }}</span></span></div>
     </header>
     {{-- Shown when the new design's stylesheet did not load (old file on the server, or an old cached copy). Inline styles on purpose. --}}
     @php($cssStale = \App\Support\Asset::staleCss())
@@ -115,6 +124,29 @@
   </main>
 </div>
 <script>
+  // Tables: on a phone each row becomes a labelled card (label = the column heading).
+  document.querySelectorAll('.main table').forEach(function (t) {
+    var heads = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    if (!heads.length || t.classList.contains('no-cards')) return;
+    t.classList.add('rcards');
+    t.querySelectorAll('tbody tr').forEach(function (tr) { Array.prototype.forEach.call(tr.children, function (td, i) { if (heads[i] && !td.hasAttribute('data-label')) td.setAttribute('data-label', heads[i]); }); });
+  });
+  // Sensitive actions ask first: <form data-confirm="…"> or <button data-confirm="…">.
+  document.addEventListener('submit', function (e) {
+    var f = e.target, b = e.submitter, msg = (b && b.getAttribute('data-confirm')) || f.getAttribute('data-confirm');
+    if (msg && !window.confirm(msg)) { e.preventDefault(); return; }
+    // Clear feedback while saving: the button shows "Saving…" and can't be pressed twice.
+    if (f.method.toLowerCase() === 'post' && !f.hasAttribute('data-no-busy') && !f.target) {
+      var btn = b && b.tagName === 'BUTTON' ? b : f.querySelector('button[type=submit],button:not([type])');
+      if (btn && !btn.disabled) {
+        setTimeout(function () {
+          if (e.defaultPrevented) return; // the page handles it itself (e.g. POS)
+          var html = btn.innerHTML; btn.innerHTML = 'Saving…'; btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+          setTimeout(function () { btn.innerHTML = html; btn.disabled = false; btn.removeAttribute('aria-busy'); }, 8000); // downloads don't leave the page
+        }, 0);
+      }
+    }
+  }, true);
   // Close the POS kitchen menu when tapping elsewhere or pressing Escape.
   document.addEventListener('click', function (e) { document.querySelectorAll('details.pos-pick[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('details.pos-pick[open]').forEach(function (d) { d.removeAttribute('open'); }); });
