@@ -3,7 +3,11 @@ import * as SecureStore from 'expo-secure-store';
 
 // The server address comes from the Laravel website's settings (mobile/app-config.json → app.config.js).
 /** Support contacts from the website settings (Admin → Integrations → Mobile apps). */
-export const SUPPORT = Constants.expoConfig?.extra?.support || {};
+// Support contacts as plain text. A value in any other shape (an object, an empty list) is ignored so the
+// apps never show something like "[object Object]".
+const plain = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : v && typeof v === 'object' && !Array.isArray(v) ? String(v.number || v.value || v.phone || '').trim() : '');
+const RAW_SUPPORT = Constants.expoConfig?.extra?.support || {};
+export const SUPPORT = { phone: plain(RAW_SUPPORT.phone) || null, whatsapp: plain(RAW_SUPPORT.whatsapp) || null, email: plain(RAW_SUPPORT.email) || null };
 /** Opens WhatsApp to the support number (or a share sheet if none is set). */
 export const whatsappUrl = (text) => `https://wa.me/${(SUPPORT.whatsapp || '').replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
 

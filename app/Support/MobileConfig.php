@@ -62,8 +62,9 @@ class MobileConfig
             ],
             'eas_project_id' => $s('eas_project_id', $m['eas_project_id']) ?: null,
             'support' => [
-                'phone' => $s('support_phone', $m['support_phone']) ?: null,
-                'whatsapp' => $s('support_whatsapp', $m['support_whatsapp']) ?: null,
+                // Plain text only: anything else (for example an empty list saved by an old form) becomes null.
+                'phone' => is_scalar($v = $s('support_phone', $m['support_phone'])) && trim((string) $v) !== '' ? trim((string) $v) : null,
+                'whatsapp' => is_scalar($v = $s('support_whatsapp', $m['support_whatsapp'])) && trim((string) $v) !== '' ? trim((string) $v) : null,
                 'email' => self::setting('app', 'support_email') ?: config('mail.from.address'),
             ],
             'links' => [
