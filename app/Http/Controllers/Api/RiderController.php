@@ -32,9 +32,16 @@ class RiderController extends Controller
         $batches = DeliveryBatch::with(['kitchen:id,name,address,lat,lng', 'stops.order:id,number,status,address_snapshot,user_id,slot', 'stops.order.items:id,order_id,name,quantity,handling_note,allergens', 'stops.order.user:id,name,phone'])
             ->where('rider_id', $u->id)->whereIn('status', ['offered', 'accepted', 'picked_up'])->latest()->get();
         $done = DeliveryStop::whereHas('batch', fn ($q) => $q->where('rider_id', $u->id))->where('status', 'delivered')->whereDate('delivered_at', today())->count();
+        // Delivery pay earned (per-delivery rate + per-delivery bonus) for today and this week; a monthly salary isn't shown here.
+        $week = DeliveryStop::whereHas('batch', fn ($q) => $q->where('rider_id', $u->id))->where('status', 'delivered')
+            ->where('delivered_at', '>=', now(config('dailytable.timezone'))->startOfWeek()->utc())->count();
+        $plan = $u->salaryPlan();
+        $rate = ($plan['type'] === 'per_delivery' ? $plan['paise'] : 0) + $plan['per_delivery_paise'];
         return response()->json([
             'on_duty' => $u->on_duty,
             'delivered_today' => $done,
+            'delivered_week' => $week,
+            'earnings' => $rate ? ['today_paise' => $done * $rate, 'week_paise' => $week * $rate, 'per_delivery_paise' => $rate] : null,
             'batches' => $batches->map(fn (DeliveryBatch $b) => [
                 'id' => $b->id, 'code' => $b->code, 'status' => $b->status,
                 'offer_seconds_left' => $b->status === 'offered' && $b->offer_expires_at ? (int) max(0, now()->diffInSeconds($b->offer_expires_at, false)) : null,

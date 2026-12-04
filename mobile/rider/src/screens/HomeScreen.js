@@ -9,6 +9,8 @@ import { Screen } from './_Screen';
 import { useRider } from '../rider';
 import { km, pts, R } from '../rt';
 
+const rs = (p) => '₹' + Math.round((p || 0) / 100).toLocaleString('en-IN');
+
 function Offer({ b, onDone }) {
   const [left, setLeft] = useState(b.offer_seconds_left ?? 45);
   const [busy, setBusy] = useState(false);
@@ -22,30 +24,41 @@ function Offer({ b, onDone }) {
   const areas = [...new Set(b.stops.map((s) => s.address?.area).filter(Boolean))].join(', ');
   const slot = b.stops.find((s) => s.slot)?.slot;
   return (
-    <View style={{ backgroundColor: R.amberBg, borderRadius: 24, borderWidth: 2, borderColor: R.amber, padding: 16, gap: 8 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={{ fontWeight: '800', color: '#8A5A00', letterSpacing: 0.6, fontSize: 12 }}>NEW BATCH · {b.code}</Text>
-        <Text accessibilityLiveRegion="polite" style={{ fontWeight: '800', fontSize: 12, color: R.badgeInk, backgroundColor: R.amber, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' }}>Accept in 0:{String(left).padStart(2, '0')}</Text>
+    <View style={{ backgroundColor: '#FFE9B0', borderRadius: 24, padding: 16, gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFD36B', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }}>
+          <Icon name="bowl" size={14} color={R.ink} /><Text style={{ fontWeight: '800', fontSize: 12, color: R.ink }}>Incoming batch</Text>
+        </View>
+        <View style={{ flex: 1 }} />
+        <Text accessibilityLiveRegion="polite" style={{ fontWeight: '800', fontSize: 12, color: '#fff', backgroundColor: R.ink, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, overflow: 'hidden' }}>New · 0:{String(left).padStart(2, '0')}</Text>
       </View>
-      <Text style={{ fontSize: 26, fontWeight: '800', color: R.ink }}>{b.stops.length} order{b.stops.length === 1 ? '' : 's'} · {km(pts(b)).toFixed(1)} km</Text>
-      <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 12, gap: 8 }}>
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Icon name="store" size={18} color={R.ink} /><Text style={{ flex: 1, fontSize: 15, color: R.ink }}>Pick up: <Text style={{ fontWeight: '800' }}>{b.kitchen?.name}</Text></Text></View>
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Icon name="pin" size={18} color={R.ink} /><Text style={{ flex: 1, fontSize: 15, color: R.ink }}>Deliver: <Text style={{ fontWeight: '800' }}>{b.stops.length} location{b.stops.length === 1 ? '' : 's'}</Text>{areas ? ` · ${areas}` : ''}</Text></View>
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Icon name="clock" size={18} color={R.ink} /><Text style={{ flex: 1, fontSize: 15, color: R.ink }}>{slot ? `Deliver ${slotLabel(slot)}` : 'Deliver in the meal slot'}</Text></View>
+      <View>
+        <Text style={{ fontSize: 24, fontWeight: '800', color: R.ink }}>Batch #{b.code}</Text>
+        <Text style={{ fontSize: 15, color: R.ink, fontWeight: '600' }}>{b.stops.length} order{b.stops.length === 1 ? '' : 's'}  •  ~{km(pts(b)).toFixed(1)} km{slot ? `  •  ${slotLabel(slot)}` : ''}</Text>
       </View>
-      {/* Accept is the one big action, low on the screen; Decline sits well apart below it. */}
-      <Pressable onPress={() => respond(true)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Accept batch ${b.code}`} style={{ minHeight: 58, borderRadius: 999, backgroundColor: R.blue, alignItems: 'center', justifyContent: 'center', marginTop: 6 }}>
+      <View style={{ backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 12 }}>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 11, borderBottomWidth: 1, borderColor: 'rgba(19,50,79,0.08)' }}><Icon name="store" size={18} color={R.ink} /><Text style={{ flex: 1, fontSize: 15, color: R.ink }}>Pick up: <Text style={{ fontWeight: '800' }}>{b.kitchen?.name}</Text></Text></View>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 11 }}><Icon name="pin" size={18} color={R.ink} /><Text style={{ flex: 1, fontSize: 15, color: R.ink }}>Deliver to: <Text style={{ fontWeight: '800' }}>{b.stops.length} location{b.stops.length === 1 ? '' : 's'}</Text>{areas ? ` · ${areas}` : ''}</Text></View>
+      </View>
+      {/* Accept is the one big action, low on the card; Reject sits apart below it. */}
+      <Pressable onPress={() => respond(true)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Accept batch ${b.code}`} style={{ minHeight: 56, borderRadius: 16, backgroundColor: R.blue, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
         <Text style={{ fontWeight: '800', color: '#fff', fontSize: 18 }}>{busy ? 'Please wait…' : 'Accept batch'}</Text>
       </Pressable>
-      <Pressable onPress={() => respond(false)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Decline batch ${b.code}`} style={{ minHeight: 48, borderRadius: 999, borderWidth: 1.5, borderColor: 'rgba(19,50,79,0.2)', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginTop: 6 }}>
-        <Text style={{ fontWeight: '700', color: R.ink, fontSize: 15 }}>Decline</Text>
+      <Pressable onPress={() => respond(false)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Reject batch ${b.code}`} style={{ minHeight: 46, borderRadius: 16, backgroundColor: '#FFF7E0', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontWeight: '700', color: R.ink, fontSize: 15 }}>Reject</Text>
       </Pressable>
     </View>
   );
 }
 
-function Stat({ label, value }) {
-  return <Glass style={{ flex: 1, borderRadius: 20, padding: 14 }}><Text style={{ fontSize: 12, color: R.muted, fontWeight: '600' }}>{label}</Text><Text style={{ fontSize: 26, fontWeight: '800', color: R.ink, marginTop: 2 }}>{value}</Text></Glass>;
+function Stat({ label, value, note }) {
+  return (
+    <View style={{ flex: 1, borderRadius: 16, padding: 12, backgroundColor: '#EAF2FC' }}>
+      <Text style={{ fontSize: 12, color: R.muted, fontWeight: '700' }}>{label}</Text>
+      <Text style={{ fontSize: 22, fontWeight: '800', color: R.ink, marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      {note ? <Text style={{ fontSize: 11, color: R.muted, fontWeight: '600' }}>{note}</Text> : null}
+    </View>
+  );
 }
 
 export default function HomeScreen({ navigation }) {
@@ -88,27 +101,31 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <Screen refreshing={busy} onRefresh={load}>
-      <Rise index={0} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: R.badge, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontWeight: '800', color: R.badgeInk }}>{initials}</Text></View>
+      <Rise index={0} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: R.blue, alignItems: 'center', justifyContent: 'center' }}><Icon name="bowl" size={20} color="#fff" /></View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: R.ink }}>Hi, {(user?.name || '').split(' ')[0]}</Text>
-          <Text style={{ fontSize: 13, color: R.muted, fontWeight: '600' }}>Delivery partner{kitchen ? ` · ${kitchen}` : ''}</Text>
+          <Text style={{ fontSize: 19, fontWeight: '800', color: R.ink }}>Daily Table</Text>
+          <Text style={{ fontSize: 12, color: R.muted, fontWeight: '600' }}>Hi {(user?.name || '').split(' ')[0]}{kitchen ? ` · ${kitchen}` : ''}</Text>
         </View>
-        <IconBtn label="Refresh" onPress={load} icon={<Icon name="bell" color={R.ink} />} />
+        <Pressable onPress={() => navigation.navigate('Profile')} accessibilityRole="button" accessibilityLabel="My profile" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: R.badge, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontWeight: '800', color: R.badgeInk }}>{initials}</Text></Pressable>
       </Rise>
 
       <Rise index={1}>
-        <View style={{ backgroundColor: data?.on_duty ? '#E3F5EC' : '#fff', borderRadius: 24, paddingHorizontal: 16, paddingVertical: 12, gap: 4, borderWidth: 2, borderColor: data?.on_duty ? R.green : 'rgba(19,50,79,0.1)' }}>
-          <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: '800', color: data?.on_duty ? '#0F4D2C' : R.ink }}>{data?.on_duty ? 'On duty' : 'Off duty'}</Text>
-          <Toggle value={!!data?.on_duty} onChange={setDuty} label={data?.on_duty ? 'Tap to go off duty' : 'Tap to go on duty'}
-            note={data?.on_duty ? `On duty since ${since ? since.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase() : 'now'}` : 'You receive delivery batches only while on duty.'} />
+        <Pressable onPress={() => setDuty(!data?.on_duty)} accessibilityRole="switch" accessibilityState={{ checked: !!data?.on_duty }} accessibilityLabel={data?.on_duty ? 'On duty. Tap to go off duty' : 'Off duty. Tap to go on duty'}
+          style={{ backgroundColor: data?.on_duty ? R.ink : '#fff', borderRadius: 22, padding: 16, gap: 8, borderWidth: data?.on_duty ? 0 : 1.5, borderColor: 'rgba(19,50,79,0.12)' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ flex: 1, fontSize: 24, fontWeight: '800', color: data?.on_duty ? '#fff' : R.ink }}>{data?.on_duty ? 'On duty' : 'Off duty'}</Text>
+            <View style={{ width: 58, height: 34, borderRadius: 17, backgroundColor: data?.on_duty ? '#4CC38A' : 'rgba(19,50,79,0.18)', padding: 3, alignItems: data?.on_duty ? 'flex-end' : 'flex-start' }}>
+              <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#fff' }} />
+            </View>
+          </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icon name="pin" size={16} color={data?.on_duty ? R.green : R.muted} />
-            <Text style={{ flex: 1, fontSize: 13, fontWeight: '700', color: data?.on_duty ? '#0F4D2C' : R.muted }}>
-              {data?.on_duty ? 'Sharing your location with the kitchen (about every 30 s while the app is open)' : 'Location is not shared while you are off duty'}
+            <Icon name="pin" size={16} color={data?.on_duty ? '#9FE3C1' : R.muted} />
+            <Text style={{ flex: 1, fontSize: 13, fontWeight: '600', color: data?.on_duty ? '#D6E6F7' : R.muted }}>
+              {data?.on_duty ? `Sharing location with the kitchen while on duty (about every 30 s)${since ? ' · since ' + since.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase() : ''}` : 'You get delivery batches only while on duty. Location is not shared now.'}
             </Text>
           </View>
-        </View>
+        </Pressable>
       </Rise>
 
       {notice ? (
@@ -131,9 +148,16 @@ export default function HomeScreen({ navigation }) {
         </Rise>
       ))}
 
-      <Rise index={5} style={{ flexDirection: 'row', gap: 10 }}>
-        <Stat label="Delivered today" value={data?.delivered_today ?? 0} />
-        <Stat label="Stops left" value={stopsLeft} />
+      <Rise index={5}>
+        <Glass style={{ borderRadius: 22, padding: 14, gap: 10 }}>
+          <Text accessibilityRole="header" style={{ fontSize: 17, fontWeight: '800', color: R.ink }}>{data?.earnings ? 'My earnings' : 'My deliveries'}</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Stat label="Today" value={data?.earnings ? rs(data.earnings.today_paise) : data?.delivered_today ?? 0} note={data?.earnings ? `${data?.delivered_today ?? 0} delivered` : 'delivered'} />
+            <Stat label="This week" value={data?.earnings ? rs(data.earnings.week_paise) : data?.delivered_week ?? 0} note={data?.earnings ? `${data?.delivered_week ?? 0} delivered` : 'delivered'} />
+            <Stat label="Stops left" value={stopsLeft} note="right now" />
+          </View>
+          {data?.earnings ? <Muted style={{ fontSize: 12 }}>Delivery pay at {rs(data.earnings.per_delivery_paise)} a delivery. A monthly salary, if you have one, is paid separately.</Muted> : null}
+        </Glass>
       </Rise>
 
       {data && !offers.length && !active.length ? <Glass style={{ padding: 20, alignItems: 'center', gap: 6, borderRadius: 24 }}><Text style={{ fontSize: 30 }}>🍱</Text><Text style={{ fontSize: 17, fontWeight: '800', color: R.ink }}>No batches right now</Text><Muted style={{ textAlign: 'center' }}>{data.on_duty ? 'Stay near the kitchen around noon. New batches show up here with a sound.' : 'Go on duty to start.'}</Muted></Glass> : null}
