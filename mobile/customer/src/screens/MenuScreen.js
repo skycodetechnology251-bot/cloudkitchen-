@@ -8,6 +8,7 @@ import Plate, { plateColors } from '../shared/Plate';
 import { C } from '../shared/theme';
 import { Screen } from './_Screen';
 import { useCart } from '../cart';
+import ContextBar from './_Context';
 
 /** Green (veg) / red (non-veg) / amber (egg) food mark, as on Indian packaging. */
 export function DietMark({ diet }) {
@@ -76,6 +77,13 @@ export default function MenuScreen({ navigation, route }) {
         <Tag label={`Order by ${cutoff}`} style={{ marginTop: 8, fontSize: 12 }} />
       </Rise>
 
+      {cart.place?.address ? (
+        <Rise index={0}>
+          <ContextBar address={cart.place.address} kitchen={cart.place.kitchen} onAddress={() => navigation.navigate('Today')}
+            changeKitchen={!!cart.place.many} onKitchen={() => navigation.navigate('Today', { pickBranch: Date.now() })} />
+        </Rise>
+      ) : null}
+
       {meals.length > 1 ? (
         <Rise index={1}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 20 }}>
@@ -86,7 +94,8 @@ export default function MenuScreen({ navigation, route }) {
                   style={{ minWidth: 104, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 18, backgroundColor: on ? m.color : 'rgba(255,255,255,0.85)', borderWidth: on ? 0 : 1, borderColor: 'rgba(18,48,42,0.1)', gap: 2 }}>
                   <Text style={{ fontSize: 20 }}>{m.icon}</Text>
                   <Text style={{ fontWeight: '800', fontSize: 14, color: on ? '#fff' : C.ink }}>{m.label}</Text>
-                  <Text style={{ fontSize: 11, fontWeight: '600', color: on ? 'rgba(255,255,255,0.9)' : C.muted }}>{m.dishes ? `${m.dishes} dishes · by ${String(m.cutoff).slice(0, 5)}` : 'No menu yet'}</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: on ? 'rgba(255,255,255,0.95)' : C.muted }}>{m.dishes ? `Order by ${String(m.cutoff).slice(0, 5)}` : 'No menu yet'}</Text>
+                  {m.dishes && m.slots?.length ? <Text style={{ fontSize: 11, fontWeight: '600', color: on ? 'rgba(255,255,255,0.85)' : C.muted }}>Arrives {String(m.slots[0]).split('-')[0]}–{String(m.slots[m.slots.length - 1]).split('-')[1]}</Text> : null}
                 </Pressable>
               );
             })}
@@ -131,12 +140,18 @@ export default function MenuScreen({ navigation, route }) {
             return (
               <Rise key={it.daily_menu_id} index={Math.min(si * 3 + i, 8)}>
                 <Pressable onPress={() => navigation.navigate('Dish', { item: it })} accessibilityRole="button" accessibilityLabel={`${it.dish.name}, ${rupees(it.price_paise)}${off ? ', sold out' : ''}`}>
-                  <Glass style={{ borderRadius: 24, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center', opacity: off ? 0.6 : 1 }}>
+                  <Glass style={{ borderRadius: 24, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center', opacity: off ? 0.75 : 1 }}>
                     <Plate uri={it.dish.image_url} size={84} {...plateColors(it.dish)} />
                     <View style={{ flex: 1, gap: 5 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><DietMark diet={it.dish.diet} /><Text style={{ flex: 1, fontWeight: '800', fontSize: 16, color: C.ink }} numberOfLines={1}>{it.dish.name}</Text></View>
                       {it.dish.description ? <Text numberOfLines={1} style={{ fontSize: 13, color: C.muted }}>{it.dish.description}</Text> : null}
                       <BalanceBar balance={it.dish.balance} width={150} height={5} />
+                      {it.dish.reviewed || off ? (
+                        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                          {off ? <Tag label="Sold out" bg={C.bad} color={C.badInk} /> : null}
+                          {it.dish.reviewed ? <Tag label="✓ Dietitian reviewed" /> : null}
+                        </View>
+                      ) : null}
                       {it.allergy_conflict ? <Text style={{ fontSize: 12, color: C.badInk, fontWeight: '700' }}>Contains your allergen</Text> : it.fits_preferences ? <Text style={{ fontSize: 12, color: C.teal, fontWeight: '700' }}>Suits your preferences</Text> : null}
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
                         <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{rupees(it.price_paise)}<Text style={{ fontSize: 12, color: C.muted, fontWeight: '700' }}>{it.dish.kcal ? `  ·  ${it.dish.kcal} kcal` : ''}{!off && it.available <= 5 ? `  ·  ${it.available} left` : ''}</Text></Text>

@@ -19,6 +19,8 @@ function Row({ l, v, bold, tone }) {
   );
 }
 
+const MEAL_NAME = { breakfast: 'Breakfast', lunch: 'Lunch', snacks: 'Break time', dinner: 'Dinner' };
+
 export default function CheckoutScreen({ navigation }) {
   const cart = useCart();
   const { refresh } = useAuth();
@@ -105,6 +107,12 @@ export default function CheckoutScreen({ navigation }) {
             <Text style={{ color: C.teal, fontWeight: '800' }}>{address ? 'Change' : 'Add'}</Text>
           </Glass>
         </Pressable>
+        {cart.place?.kitchen ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, paddingHorizontal: 6 }}>
+            <Icon name="store" size={16} color={C.muted} />
+            <Text style={{ flex: 1, fontSize: 13, color: C.muted, fontWeight: '600' }} numberOfLines={1}>Cooked by <Text style={{ color: C.ink, fontWeight: '800' }}>{cart.place.kitchen}</Text></Text>
+          </View>
+        ) : null}
       </Rise>
 
       {slots.length ? (
@@ -124,6 +132,10 @@ export default function CheckoutScreen({ navigation }) {
         </Rise>
       ) : null}
 
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4 }}>
+        <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>Your {(lines[0]?.item.meal_label || MEAL_NAME[cart.meal] || 'meal').toLowerCase()} basket</Text>
+        <Muted style={{ fontSize: 12 }}>One meal per order</Muted>
+      </View>
       {lines.map(({ item, qty }, i) => (
         <Rise key={item.daily_menu_id} index={2 + i}>
           <Glass style={{ borderRadius: 22, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -158,7 +170,10 @@ export default function CheckoutScreen({ navigation }) {
             <Row l="Taxes (GST 5%)" v={rupees(tax, 2)} />
             {quote.round_off_paise ? <Row l="Round off" v={rupees(quote.round_off_paise, 2)} /> : null}
             <View style={{ height: 1, backgroundColor: 'rgba(18,48,42,0.1)', marginVertical: 6 }} />
-            <Row l="To pay" v={rupees(quote.total_paise, 2)} bold />
+            <Row l="Total" v={rupees(quote.total_paise, 2)} bold />
+            {walletUse ? <Row l="Paid from wallet" v={'− ' + rupees(walletUse, 2)} tone={C.teal} /> : null}
+            {walletUse ? <Row l={rest > 0 ? 'Remaining by UPI or card' : 'Remaining to pay'} v={rupees(Math.max(0, rest), 2)} bold /> : null}
+            <Text style={{ fontSize: 12, color: C.muted, marginTop: 6 }}>{pay === 'razorpay' ? 'You pay the full amount by UPI or card.' : walletUse && rest > 0 ? 'Your wallet is used first; the rest is paid by UPI or card.' : walletUse ? 'Paid fully from your wallet.' : 'Your wallet is empty, so you pay by UPI or card.'}</Text>
           </Glass>
         </Rise>
       ) : null}

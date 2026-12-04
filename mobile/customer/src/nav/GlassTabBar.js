@@ -6,6 +6,7 @@ import { Glass } from '../shared/ui';
 import { C } from '../shared/theme';
 import { useCart } from '../cart';
 
+const LABEL = { Profile: 'Account' };
 const ICONS = {
   Today: <Path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" />,
   Menu: <Path d="M4 11h16a8 8 0 0 1-16 0ZM12 3v4M8 5v2M16 5v2" />,
@@ -23,11 +24,11 @@ export default function GlassTabBar({ state, navigation }) {
         {state.routes.map((route, i) => {
           const on = state.index === i;
           return (
-            <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={route.name}
+            <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={LABEL[route.name] || route.name}
               onPress={() => navigation.navigate(route.name)}
               style={{ flex: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? 'rgba(15,92,77,0.13)' : 'transparent' }}>
               <Svg width={21} height={21} viewBox="0 0 24 24" fill="none" stroke={on ? C.teal : '#3F5E57'} strokeWidth={2}>{ICONS[route.name]}</Svg>
-              <Text style={{ fontSize: 11, fontWeight: '800', color: on ? C.teal : '#3F5E57', marginTop: 2 }}>{route.name}</Text>
+              <Text style={{ fontSize: 11, fontWeight: '800', color: on ? C.teal : '#3F5E57', marginTop: 2 }}>{LABEL[route.name] || route.name}</Text>
             </Pressable>
           );
         })}

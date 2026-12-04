@@ -29,6 +29,9 @@ const P = {
   receipt: <Path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />,
   backspace: <><Path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7Z" /><Path d="m12 9 6 6M18 9l-6 6" /></>,
   nav: <Path d="m3 11 18-8-8 18-2-8Z" />,
+  store: <Path d="M4 10h16l-1-5H5zM5 10v10h14V10M10 20v-5h4v5" />,
+  clock: <><Circle cx="12" cy="12" r="9" /><Path d="M12 7v5l3 2" /></>,
+  copy: <><Rect x="9" y="9" width="11" height="11" rx="2" /><Path d="M5 15V5a1 1 0 0 1 1-1h10" /></>,
 };
 
 export default function Icon({ name, size = 20, color = C.ink, width = 2, fill = 'none' }) {

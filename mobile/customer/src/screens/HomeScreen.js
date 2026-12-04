@@ -11,6 +11,7 @@ import { Screen } from './_Screen';
 import { useAuth } from '../auth';
 import * as SecureStore from 'expo-secure-store';
 import { useCart } from '../cart';
+import ContextBar from './_Context';
 import { addGlass, getLog, getSettings, todayKey, WATER_EVENT } from '../water';
 import { getLog as getWorkoutLog, getSettings as getWorkoutSettings, minutesOn, streak as workoutStreak, WORKOUT_EVENT } from '../workout';
 import { getCoach, syncWellness } from '../wellness';
@@ -149,7 +150,12 @@ function CoachCard({ user, kitchenId, onOpen }) {
   );
 }
 
-export default function HomeScreen({ navigation }) {
+const ACTIVE = ['confirmed', 'accepted', 'preparing', 'packed', 'picked_up'];
+const ACTIVE_TEXT = { confirmed: 'Order confirmed', accepted: 'Kitchen accepted your order', preparing: 'Your meal is being cooked', packed: 'Packed and ready', picked_up: 'On the way to you' };
+const placeText = (a) => (!a ? null : a.gps ? `Current location · ${a.area}` : `${a.label}${a.area ? ' · ' + a.area : ''}`);
+const kitchenText = (k) => `${k.name}${k.distance_m ? ` · ${(k.distance_m / 1000).toFixed(1)} km` : ''}`;
+
+export default function HomeScreen({ navigation, route }) {
   const { user, refresh, guest, askLogin } = useAuth();
   const cart = useCart();
   const [banners, setBanners] = useState([]);
@@ -164,6 +170,7 @@ export default function HomeScreen({ navigation }) {
   const [here, setHere] = useState(false);
   const [menu, setMenu] = useState(null);
   const [wallet, setWallet] = useState(null);
+  const [active, setActive] = useState(null); // an order on its way, shown near the top
   const [response, setResponse] = useState(null);
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState(0);
@@ -182,11 +189,12 @@ export default function HomeScreen({ navigation }) {
     // The branch the customer chose for this address (if it still delivers there), else the nearest.
     const saved = pickId || (a.id ? Number(await SecureStore.getItemAsync(`kitchen_for_${a.id}`).catch(() => null)) : 0);
     const k = list.find((x) => x.id === saved) || list[0];
-    if (!k) { setMenu(null); return; }
+    if (!k) { setMenu(null); cart.setPlace({ address: placeText(a), kitchen: null }); return; }
     if (cart.kitchenId && cart.kitchenId !== k.id) cart.clear();
     cart.setKitchenId(k.id);
     const m = await api('/menu', { query: { kitchen_id: k.id } });
     setMenu({ ...m, kitchen: k, slots: s.slots || [] }); setResponse(m.today_response);
+    cart.setPlace({ address: placeText(a), kitchen: kitchenText(k), many: list.length > 1 });
   };
 
   /**
@@ -231,8 +239,10 @@ export default function HomeScreen({ navigation }) {
   const load = useCallback(async () => {
     setBusy(true);
     try {
-      const [b, w, p] = await Promise.all([api('/banners', { query: { placement: 'home' } }), guest ? Promise.resolve(null) : api('/wallet').catch(() => null), api('/banners', { query: { placement: 'popup' } })]);
+      const [b, w, p, o] = await Promise.all([api('/banners', { query: { placement: 'home' } }), guest ? Promise.resolve(null) : api('/wallet').catch(() => null), api('/banners', { query: { placement: 'popup' } }),
+        guest ? Promise.resolve(null) : api('/orders').catch(() => null)]);
       setBanners(b); setWallet(w);
+      setActive((o?.data || []).find((x) => ACTIVE.includes(x.status)) || null);
       if (p[0] && !shown.current) { shown.current = true; setPopup(p[0]); Animated.spring(pop, { toValue: 1, useNativeDriver: true, bounciness: 10 }).start(); }
       await loadMenu(await pickAddress());
       if (!guest) refresh();
@@ -240,6 +250,8 @@ export default function HomeScreen({ navigation }) {
   }, [cart.addressId, cart.manual, reload, guest]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // "Change" on the Menu or Checkout bar opens the branch list here.
+  useEffect(() => { if (route?.params?.pickBranch && kitchens.length > 1) setBranchSheet(true); }, [route?.params?.pickBranch, kitchens.length]);
   // Moved about 500 m, or came back to the app: re-check the nearest branch (unless an address was picked by hand).
   useFocusEffect(useCallback(() => {
     let sub = null; let alive = true;
@@ -284,11 +296,7 @@ export default function HomeScreen({ navigation }) {
         <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontWeight: '800', fontSize: 17, color: C.ink }}>{first ? first[0] : '🙂'}</Text></View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }} numberOfLines={1}>{hello}{first ? `, ${first}` : ' 👋'}</Text>
-          <Pressable onPress={() => navigation.navigate('Addresses', { pick: true })} accessibilityRole="button" accessibilityLabel="Change delivery address" style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }} hitSlop={6}>
-            {address ? <Pulse /> : null}
-            <Text numberOfLines={1} style={{ fontSize: 13, color: C.muted, fontWeight: '600', flexShrink: 1 }}>{address ? (address.gps ? `📍 Near ${address.area}` : `${address.label} · ${address.area}${here ? " · you're here" : ''}`) : 'Add a delivery address'}</Text>
-            <Icon name="chevron" size={14} color={C.muted} />
-          </Pressable>
+          <Text style={{ fontSize: 13, color: C.muted, fontWeight: '600' }}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
         </View>
         {guest ? (
           <Pressable onPress={askLogin} accessibilityRole="button" accessibilityLabel="Log in or sign up" style={{ paddingHorizontal: 16, height: 40, borderRadius: 999, backgroundColor: '#1F8A4C', justifyContent: 'center' }}>
@@ -296,6 +304,34 @@ export default function HomeScreen({ navigation }) {
           </Pressable>
         ) : <IconBtn label="Notifications" onPress={() => navigation.navigate('Notifications')} icon={<Icon name="bell" />} />}
       </Rise>
+
+      <Rise index={1}>
+        <ContextBar address={address ? placeText(address) + (here ? " · you're here" : '') : null} kitchen={menu?.kitchen ? kitchenText(menu.kitchen) : null} busy={busy && !menu}
+          onAddress={() => (guest ? askLogin() : navigation.navigate('Addresses', { pick: true }))} changeKitchen={kitchens.length > 1} onKitchen={() => setBranchSheet(true)} />
+        {address?.gps && menu?.kitchen ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, paddingHorizontal: 4 }}>
+            <Muted style={{ flex: 1, fontSize: 12 }}>Using your current location. The nearest branch is connected automatically.</Muted>
+            {!guest ? <Pressable onPress={() => navigation.navigate('AddressForm', { at: { lat: address.lat, lng: address.lng } })} accessibilityRole="button" hitSlop={6}><Text style={{ color: C.teal, fontWeight: '800', fontSize: 13 }}>Save this location</Text></Pressable> : null}
+          </View>
+        ) : cart.manual ? (
+          <Pressable onPress={useCurrentLocation} accessibilityRole="button" style={{ marginTop: 8, paddingHorizontal: 4 }} hitSlop={6}><Text style={{ color: C.teal, fontWeight: '800', fontSize: 13 }}>📍 Use my current location instead</Text></Pressable>
+        ) : null}
+      </Rise>
+
+      {active ? (
+        <Rise index={1}>
+          <Pressable onPress={() => navigation.navigate('Order', { id: active.id })} accessibilityRole="button" accessibilityLabel={`${ACTIVE_TEXT[active.status]}. Track order ${active.number}`}>
+            <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderColor: 'rgba(31,138,76,0.35)' }}>
+              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: '#E4F5E9', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 22 }}>{active.status === 'picked_up' ? '🛵' : '🍲'}</Text></View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', fontSize: 15, color: C.ink }}>{ACTIVE_TEXT[active.status]}</Text>
+                <Muted style={{ fontSize: 12 }}>{active.number}{active.slot ? ` · arrives ${active.slot.replace('-', '–')}` : ''}</Muted>
+              </View>
+              <Text style={{ color: '#1F8A4C', fontWeight: '800' }}>Track ›</Text>
+            </View>
+          </Pressable>
+        </Rise>
+      ) : null}
 
       {banners.length ? (
         <Rise index={1}>
@@ -307,29 +343,6 @@ export default function HomeScreen({ navigation }) {
               {banners.map((b, i) => <Pressable key={b.id} onPress={() => setPage(i)} accessibilityLabel={`Show banner ${i + 1}`} hitSlop={8}><View style={{ width: i === page ? 22 : 8, height: 8, borderRadius: 4, backgroundColor: i === page ? (b.design?.ink || '#fff') : 'rgba(127,127,127,0.45)' }} /></Pressable>)}
             </View>
           </View>
-        </Rise>
-      ) : null}
-
-      {menu?.kitchen ? (
-        <Rise index={2}>
-          <Pressable onPress={() => kitchens.length > 1 && setBranchSheet(true)} accessibilityRole="button" accessibilityLabel={`Delivering from ${menu.kitchen.name}${kitchens.length > 1 ? '. Change branch' : ''}`}>
-            <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 14 }}>
-              <Text style={{ fontSize: 20 }}>🏪</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 12, color: C.muted, fontWeight: '700' }}>Delivering from</Text>
-                <Text style={{ fontSize: 15, color: C.ink, fontWeight: '800' }} numberOfLines={1}>{menu.kitchen.name}{menu.kitchen.distance_m ? ` · ${(menu.kitchen.distance_m / 1000).toFixed(1)} km` : ''}</Text>
-              </View>
-              {kitchens.length > 1 ? <Text style={{ color: C.teal, fontWeight: '800' }}>Change ›</Text> : null}
-            </Glass>
-          </Pressable>
-          {address?.gps ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, paddingHorizontal: 4 }}>
-              <Muted style={{ flex: 1, fontSize: 12 }}>Using your current location — the nearest branch is connected automatically.</Muted>
-              <Pressable onPress={() => navigation.navigate('AddressForm', { at: { lat: address.lat, lng: address.lng } })} accessibilityRole="button" hitSlop={6}><Text style={{ color: C.teal, fontWeight: '800', fontSize: 13 }}>Save this location</Text></Pressable>
-            </View>
-          ) : cart.manual ? (
-            <Pressable onPress={useCurrentLocation} accessibilityRole="button" style={{ marginTop: 8, paddingHorizontal: 4 }} hitSlop={6}><Text style={{ color: C.teal, fontWeight: '800', fontSize: 13 }}>📍 Use my current location instead</Text></Pressable>
-          ) : null}
         </Rise>
       ) : null}
 
