@@ -233,3 +233,31 @@
 .mfood{display:flex;gap:8px;overflow:hidden}.mfood div{flex:0 0 130px;background:#fff;border-radius:14px;padding:10px;border:1.5px solid #F2711C55;font-size:11px;color:var(--soft)}.mfood b{display:block;font-size:12px;color:var(--ink)}
 .watchline{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .watchline span{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px}
+
+/* ===== 1.15 · website refresh (design review brief) ===== */
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--ink);color:#fff!important;padding:10px 16px;border-radius:12px;font-weight:800}
+.skip:focus{top:12px}
+.s-body :focus-visible{outline:3px solid var(--leaf-d);outline-offset:3px;border-radius:10px}
+.proof{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.proof li{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--soft);line-height:1.35}
+.proof b{display:block;color:var(--ink);font-size:14px}
+.pf-i{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex:0 0 40px}
+@media (max-width:560px){.proof{grid-template-columns:1fr}}
+.svc-check{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px 16px;display:grid;gap:8px;box-shadow:0 18px 40px -32px rgba(26,46,34,.5);max-width:520px}
+.svc-check label{font-size:15px}
+.svc-row{display:flex;gap:8px}
+.svc-row select{flex:1;min-width:0;height:48px;border-radius:14px;border:1.5px solid var(--line);padding:0 12px;font:700 15px var(--font-body);color:var(--ink);background:var(--cream)}
+.svc-check small{color:var(--soft);font-weight:600}
+.meals-strip{padding:40px 0 8px}
+.ms-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.ms-head h2{font-size:clamp(26px,3vw,36px)}
+.ms-link{font-weight:800;color:var(--leaf-d)!important}
+.ms-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.ms-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;display:grid;gap:4px;border-top:5px solid var(--mc);transition:transform .2s,box-shadow .2s}
+.ms-card:hover{transform:translateY(-3px);box-shadow:0 20px 36px -28px rgba(26,46,34,.55)}
+.ms-ico{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;background:color-mix(in srgb,var(--mc) 15%,#fff);margin-bottom:6px}
+.ms-card b{font-size:19px;font-family:var(--font-head)}
+.ms-card span{font-weight:700;font-size:14px;color:var(--ink)}
+.ms-card small{font-weight:700;color:var(--soft);font-size:13px}
+@media (prefers-reduced-motion:reduce){.ms-card{transition:none}.ms-card:hover{transform:none}}
+.s-body{overflow-x:clip}

@@ -37,20 +37,30 @@
 <section class="hero">
   <div class="s-wrap">
     <div class="hero-copy rise">
-      <span class="s-kicker k-leaf" style="align-self:flex-start">🌿 Chennai's healthy daily lunch</span>
+      <span class="s-kicker k-leaf" style="align-self:flex-start">🌿 Chennai's neighbourhood kitchen</span>
       <h1>Fresh lunch,<br>sorted by <span class="squiggle">10 AM.</span></h1>
-      <p>Every morning the app asks one question: <b style="color:var(--ink)">lunch today?</b> Tap yes, pick from a fresh home-style menu cooked in your neighbourhood kitchen, and it reaches you between 12 and 1.</p>
-      <div class="trust">
-        <span><b style="background:var(--leaf)"></b>Home-style South Indian</span>
-        <span><b style="background:var(--carrot)"></b>Dietitian-reviewed recipes</span>
-        <span><b style="background:var(--turmeric)"></b>Cooked to order</span>
-        <span><b style="background:var(--tomato)"></b>Calories &amp; allergens shown</span>
-      </div>
+      <p>Home-style breakfast, lunch, break-time snacks and dinner, cooked fresh in a kitchen near you. Order in the app before the cut-off and it arrives in the slot you choose.</p>
       <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-        <a href="{{ $seo['android_url'] }}" class="s-btn leaf big">{!! $android !!}<span class="s2"><small>Download for</small>Android</span></a>
-        <a href="#how" class="s-btn line big">See how it works</a>
+        <a href="{{ $seo['android_url'] ?: '#download' }}" class="s-btn leaf big">{!! $android !!}<span class="s2"><small>Order on the app</small>Get it on Android</span></a>
+        <a href="#menu" class="s-btn line big">See today's menu</a>
       </div>
-      <div style="font-size:14px;color:var(--soft);font-weight:600">📍 Now serving {{ $live->join(', ') ?: 'Chennai' }} · more Chennai areas opening soon{{ $seo['ios_url'] ? '' : ' · iPhone app later' }}</div>
+      <ul class="proof" aria-label="Why Daily Table">
+        <li><span class="pf-i" style="background:var(--leaf-l)">🌿</span><span><b>Cooked fresh daily</b>in your neighbourhood kitchen</span></li>
+        <li><span class="pf-i" style="background:var(--beet-l)">🩺</span><span><b>Dietitian-reviewed</b>calories &amp; allergens shown</span></li>
+        <li><span class="pf-i" style="background:var(--turmeric-l)">🛵</span><span><b>Your delivery slot</b>pick it at checkout</span></li>
+      </ul>
+      {{-- Do we deliver to you? (first scroll) --}}
+      <form class="svc-check" method="get" action="{{ url('/') }}" onsubmit="var v=this.area.value; if(v){ location.href=v; } else { location.hash='areas'; } return false;">
+        <label for="svc-area"><b>📍 Do we deliver to you?</b></label>
+        <div class="svc-row">
+          <select id="svc-area" name="area">
+            @foreach($zones->where('status', 'live') as $z)<option value="{{ route('area', $z) }}">{{ $z->name }}</option>@endforeach
+            <option value="">My area isn't listed</option>
+          </select>
+          <button class="s-btn dark" style="height:48px">Check</button>
+        </div>
+        <small>Now serving {{ $live->join(', ') ?: 'Chennai' }}{{ $seo['ios_url'] ? '' : ' · iPhone app later' }}</small>
+      </form>
     </div>
     <div class="hero-art">
       <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
@@ -70,6 +80,29 @@
 <div class="marq" aria-hidden="true"><div>
   @for($i = 0; $i < 2; $i++)<span>@foreach($marquee as $name)<span>{{ $name }}</span><em>✿</em>@endforeach</span>@endfor
 </div></div>
+
+{{-- Explore our meals --}}
+<section class="meals-strip" aria-labelledby="meals-h">
+  <div class="s-wrap">
+    <div class="ms-head"><h2 id="meals-h">Explore our meals</h2><a href="#menu" class="ms-link">See each kitchen's menu →</a></div>
+    <div class="ms-grid">
+      @foreach(\App\Support\Meals::enabled() as $mk => $m)
+        @php
+          $cut = \Carbon\Carbon::createFromFormat('H:i', $m['cutoff'])->format('g:i A');
+          $slot = collect($m['slots'])->map(fn ($x) => str_replace('-', '–', $x));
+          $from = \Carbon\Carbon::createFromFormat('H:i', explode('-', $m['slots'][0])[0])->format('g:i A');
+          $to = \Carbon\Carbon::createFromFormat('H:i', explode('-', $m['slots'][count($m['slots']) - 1])[1])->format('g:i A');
+        @endphp
+        <a href="#menu" class="ms-card" style="--mc:{{ $m['color'] }}">
+          <span class="ms-ico" aria-hidden="true">{{ $m['icon'] }}</span>
+          <b>{{ $m['label'] }}</b>
+          <span>Delivered {{ $from }} – {{ $to }}</span>
+          <small>Order by {{ $cut }}</small>
+        </a>
+      @endforeach
+    </div>
+  </div>
+</section>
 
 {{-- IDEA --}}
 <section class="s-sec" id="idea">
