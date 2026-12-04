@@ -12,6 +12,7 @@ import { useAuth } from '../auth';
 import * as SecureStore from 'expo-secure-store';
 import { useCart } from '../cart';
 import ContextBar from './_Context';
+import { ACTION, DishRow } from './MenuScreen';
 import { addGlass, getLog, getSettings, todayKey, WATER_EVENT } from '../water';
 import { getLog as getWorkoutLog, getSettings as getWorkoutSettings, minutesOn, streak as workoutStreak, WORKOUT_EVENT } from '../workout';
 import { getCoach, syncWellness } from '../wellness';
@@ -24,7 +25,7 @@ export const pct = (balance, k) => { const t = ['grains', 'protein', 'veg', 'dai
 function Banner({ b, onPress }) {
   const d = b.design || {};
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${b.title}${b.subtitle ? ', ' + b.subtitle : ''}`} style={{ width: W, height: 200, overflow: 'hidden', backgroundColor: d.bg || C.teal, paddingTop: 20, paddingHorizontal: 20, gap: 6 }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${b.title}${b.subtitle ? ', ' + b.subtitle : ''}`} style={{ width: W, height: 170, overflow: 'hidden', backgroundColor: d.bg || C.teal, paddingTop: 20, paddingHorizontal: 20, gap: 6 }}>
       <View style={{ position: 'absolute', right: -34, bottom: -40 }}>{b.image_url ? <Image source={{ uri: b.image_url }} style={{ width: 190, height: 190, borderRadius: 95 }} /> : <Plate size={190} {...(d.c1 ? { mound: d.c1 } : {})} />}</View>
       {b.tag ? <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.8, color: d.accent || C.mint }}>{b.tag}</Text> : null}
       <Text style={{ fontSize: 24, lineHeight: 26, fontWeight: '800', maxWidth: 190, color: d.ink || '#fff' }}>{b.title}</Text>
@@ -175,6 +176,7 @@ export default function HomeScreen({ navigation, route }) {
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState(0);
   const [pick, setPick] = useState(0);
+  const [catSel, setCatSel] = useState('All');
   const pop = useRef(new Animated.Value(0)).current;
   const scroller = useRef(null);
   const shown = useRef(false);
@@ -282,6 +284,10 @@ export default function HomeScreen({ navigation, route }) {
   const addAndGo = (it) => { cart.add(it); navigation.navigate('Checkout'); };
 
   const picks = (menu?.items || []).filter((i) => i.status === 'open').sort((a, b) => (b.fits_preferences - a.fits_preferences)).slice(0, 3);
+  // Today's dishes by category (concept: chips, then dish cards). Sold-out dishes stay listed, marked.
+  const open = (menu?.items || []).slice().sort((a, b) => (a.status !== 'open') - (b.status !== 'open') || (b.fits_preferences - a.fits_preferences));
+  const cats = ['All', ...new Set(open.map((i) => i.dish.category))];
+  const list = open.filter((i) => catSel === 'All' || i.dish.category === catSel).slice(0, 6);
   const isToday = menu?.date === localToday();
   const hour = new Date().getHours();
   const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -292,17 +298,18 @@ export default function HomeScreen({ navigation, route }) {
 
   return (
     <Screen refreshing={busy} onRefresh={load}>
-      <Rise index={0} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontWeight: '800', fontSize: 17, color: C.ink }}>{first ? first[0] : '🙂'}</Text></View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }} numberOfLines={1}>{hello}{first ? `, ${first}` : ' 👋'}</Text>
-          <Text style={{ fontSize: 13, color: C.muted, fontWeight: '600' }}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
-        </View>
+      <Rise index={0} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}><Icon name="bowl" size={20} color="#fff" /></View>
+        <Text style={{ flex: 1, fontSize: 19, fontWeight: '800', color: C.ink }}>Daily Table</Text>
         {guest ? (
-          <Pressable onPress={askLogin} accessibilityRole="button" accessibilityLabel="Log in or sign up" style={{ paddingHorizontal: 16, height: 40, borderRadius: 999, backgroundColor: '#1F8A4C', justifyContent: 'center' }}>
+          <Pressable onPress={askLogin} accessibilityRole="button" accessibilityLabel="Log in or sign up" style={{ paddingHorizontal: 16, height: 40, borderRadius: 999, backgroundColor: ACTION, justifyContent: 'center' }}>
             <Text style={{ color: '#fff', fontWeight: '800' }}>Log in</Text>
           </Pressable>
         ) : <IconBtn label="Notifications" onPress={() => navigation.navigate('Notifications')} icon={<Icon name="bell" />} />}
+      </Rise>
+      <Rise index={0}>
+        <Text accessibilityRole="header" style={{ fontSize: 32, fontWeight: '800', color: C.ink, letterSpacing: -0.5 }}>Today</Text>
+        <Muted style={{ fontWeight: '600' }}>{hello}{first ? `, ${first}` : ''} · {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</Muted>
       </Rise>
 
       <Rise index={1}>
@@ -335,7 +342,7 @@ export default function HomeScreen({ navigation, route }) {
 
       {banners.length ? (
         <Rise index={1}>
-          <View style={{ height: 200, borderRadius: 28, overflow: 'hidden' }} accessibilityLabel="Offers and news">
+          <View style={{ height: 170, borderRadius: 24, overflow: 'hidden' }} accessibilityLabel="Offers and news">
             <ScrollView ref={scroller} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / W))}>
               {banners.map((b) => <Banner key={b.id} b={b} onPress={() => tapBanner(b)} />)}
             </ScrollView>
@@ -388,16 +395,18 @@ export default function HomeScreen({ navigation, route }) {
         </Rise>
       ) : (
         <Rise index={2}>
-          <View style={{ backgroundColor: C.teal, borderRadius: 26, paddingVertical: 16, paddingHorizontal: 18, gap: 12 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-              <Text style={{ fontSize: 20, fontWeight: '800', color: '#fff' }}>{isToday ? 'Lunch today?' : 'Lunch tomorrow?'}</Text>
-              <Text style={{ fontSize: 12, color: '#CFE6DF', fontWeight: '600' }}>Order by {cutoff} · arrives {slotText}</Text>
+          <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 14, gap: 10, borderWidth: 1, borderColor: 'rgba(18,48,42,0.07)' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Icon name="clock" size={20} color={C.teal} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{isToday ? `${menu.meal_label || 'Lunch'} today?` : `${menu.meal_label || 'Lunch'} tomorrow?`}</Text>
+                <Text style={{ fontSize: 12, color: C.muted, fontWeight: '600' }}>Order by {cutoff} · arrives {slotText} · nothing is ordered until you pay</Text>
+              </View>
             </View>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Pressable onPress={() => answer('yes')} accessibilityRole="button" style={{ flex: 1, minHeight: 46, borderRadius: 999, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.ink, fontWeight: '800', fontSize: 15 }}>{response === 'yes' ? 'Yes ✓ show me' : 'Yes, show me'}</Text></Pressable>
-              <Pressable onPress={() => answer('no')} accessibilityRole="button" style={{ flex: 1, minHeight: 46, borderRadius: 999, borderWidth: 1.5, borderColor: '#5E9C8E', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>{response === 'no' ? 'Skipped ✓' : isToday ? 'Skip today' : 'Skip tomorrow'}</Text></Pressable>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable onPress={() => answer('yes')} accessibilityRole="button" style={{ flex: 1, minHeight: 44, borderRadius: 999, backgroundColor: ACTION, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{response === 'yes' ? 'Yes ✓ show me' : 'Yes, show me'}</Text></Pressable>
+              <Pressable onPress={() => answer('no')} accessibilityRole="button" style={{ flex: 1, minHeight: 44, borderRadius: 999, borderWidth: 1.5, borderColor: 'rgba(18,48,42,0.15)', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.ink, fontWeight: '700', fontSize: 14 }}>{response === 'no' ? 'Skipped ✓' : isToday ? 'Skip today' : 'Skip tomorrow'}</Text></Pressable>
             </View>
-            <Text style={{ fontSize: 12, color: '#CFE6DF' }}>Nothing is ordered until you check out.</Text>
           </View>
         </Rise>
       )}
@@ -417,15 +426,20 @@ export default function HomeScreen({ navigation, route }) {
         </Rise>
       ) : null}
 
-      {picks.length ? (
+      {open.length ? (
         <Rise index={4} style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <H2 style={{ fontSize: 18 }}>{isToday ? "Today's" : "Tomorrow's"} balanced plate</H2>
-            <Text style={{ fontSize: 12, fontWeight: '700', color: C.muted }}>{pick + 1} of {picks.length}{picks.length > 1 ? ' · swipe' : ''}</Text>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPick(Math.round(e.nativeEvent.contentOffset.x / W))} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20 }} snapToInterval={W} decelerationRate="fast">
-            {picks.map((it) => <PlateCard key={it.daily_menu_id} it={it} onOpen={() => navigation.navigate('Dish', { item: it })} onAdd={() => addAndGo(it)} />)}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }} accessibilityRole="tablist">
+            {cats.map((c) => {
+              const on = c === catSel;
+              return (
+                <Pressable key={c} onPress={() => setCatSel(c)} accessibilityRole="tab" accessibilityState={{ selected: on }}
+                  style={{ height: 40, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? C.teal : '#fff', borderWidth: on ? 0 : 1, borderColor: 'rgba(18,48,42,0.12)' }}>
+                  <Text style={{ fontWeight: '800', fontSize: 14, color: on ? '#fff' : C.ink }}>{c}</Text>
+                </Pressable>
+              );
+            })}
           </ScrollView>
+          {list.map((it) => <DishRow key={it.daily_menu_id} it={it} onOpen={() => navigation.navigate('Dish', { item: it })} />)}
           <Pressable onPress={() => navigation.navigate('Menu')} accessibilityRole="button" style={{ alignSelf: 'center', padding: 8 }}><Text style={{ color: C.teal, fontWeight: '800' }}>See the full menu · {menu.items.length} dishes ›</Text></Pressable>
         </Rise>
       ) : null}

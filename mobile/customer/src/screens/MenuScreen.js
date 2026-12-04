@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { api, localToday, rupees } from '../shared/api';
 import { BalanceBar, Glass, Muted, Rise, Stepper, Tag } from '../shared/ui';
@@ -11,6 +11,9 @@ import { useCart } from '../cart';
 import ContextBar from './_Context';
 
 /** Green (veg) / red (non-veg) / amber (egg) food mark, as on Indian packaging. */
+/** Action green: Add, Get OTP and Pay use the same colour everywhere. */
+export const ACTION = '#1F8A4C';
+
 export function DietMark({ diet }) {
   const c = diet === 'veg' ? '#1E8A5A' : diet === 'egg' ? '#C98A12' : '#A33';
   return <View accessibilityLabel={diet === 'veg' ? 'Vegetarian' : diet === 'egg' ? 'Contains egg' : 'Non-vegetarian'} style={{ width: 14, height: 14, borderRadius: 3, borderWidth: 1.6, borderColor: c, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c }} /></View>;
@@ -30,8 +33,38 @@ export function AddButton({ item }) {
     } else cart.add(item);
   };
   if (item.status !== 'open') return <View style={{ height: 40, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(18,48,42,0.12)', justifyContent: 'center' }}><Text style={{ color: C.muted, fontWeight: '700', fontSize: 13 }}>Sold out</Text></View>;
-  if (!q) return <Pressable onPress={add} accessibilityRole="button" accessibilityLabel={`Add ${item.dish.name}`} style={{ height: 40, paddingHorizontal: 18, borderRadius: 999, backgroundColor: C.mint, justifyContent: 'center' }}><Text style={{ color: C.teal, fontWeight: '800', fontSize: 14 }}>Add</Text></Pressable>;
+  if (!q) return <Pressable onPress={add} accessibilityRole="button" accessibilityLabel={`Add ${item.dish.name}`} hitSlop={4} style={{ height: 40, paddingHorizontal: 16, borderRadius: 999, backgroundColor: ACTION, flexDirection: 'row', alignItems: 'center', gap: 4 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>Add</Text><Text style={{ color: '#fff', fontWeight: '800', fontSize: 18, marginTop: -2 }}>+</Text></Pressable>;
   return <Stepper size={34} qty={q} max={item.available} onMinus={() => cart.remove(item.daily_menu_id)} onPlus={add} />;
+}
+
+/** A dish card: photo, name, short description, tags, price and Add. */
+export function DishRow({ it, onOpen }) {
+  const off = it.status !== 'open';
+  const d = it.dish;
+  return (
+    <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${d.name}, ${rupees(it.price_paise)}${off ? ', sold out' : ''}`}>
+      <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 12, flexDirection: 'row', gap: 12, borderWidth: 1, borderColor: 'rgba(18,48,42,0.07)', opacity: off ? 0.75 : 1 }}>
+        {d.image_url
+          ? <Image source={{ uri: d.image_url }} style={{ width: 96, height: 96, borderRadius: 18, backgroundColor: C.mint2 }} accessibilityIgnoresInvertColors />
+          : <View style={{ width: 96, height: 96, borderRadius: 18, backgroundColor: '#F6F1E6', alignItems: 'center', justifyContent: 'center' }}><Plate size={84} {...plateColors(d)} /></View>}
+        <View style={{ flex: 1, gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><DietMark diet={d.diet} /><Text style={{ flex: 1, fontWeight: '800', fontSize: 16, color: C.ink }} numberOfLines={1}>{d.name}</Text></View>
+          {d.description ? <Text numberOfLines={2} style={{ fontSize: 13, color: C.muted, lineHeight: 18 }}>{d.description}</Text> : null}
+          {d.reviewed || off || it.allergy_conflict ? (
+            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+              {off ? <Tag label="Sold out" bg={C.bad} color={C.badInk} /> : null}
+              {it.allergy_conflict ? <Tag label="Has your allergen" bg={C.bad} color={C.badInk} /> : null}
+              {d.reviewed ? <Tag label="✓ Dietitian reviewed" /> : null}
+            </View>
+          ) : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto' }}>
+            <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>{rupees(it.price_paise)}<Text style={{ fontSize: 12, color: C.muted, fontWeight: '700' }}>{d.kcal ? `  ·  ${d.kcal} kcal` : ''}{!off && it.available <= 5 ? `  ·  ${it.available} left` : ''}</Text></Text>
+            <AddButton item={it} />
+          </View>
+        </View>
+      </View>
+    </Pressable>
+  );
 }
 
 export default function MenuScreen({ navigation, route }) {
@@ -135,34 +168,9 @@ export default function MenuScreen({ navigation, route }) {
             <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '800', color: C.ink }}>{sec.title}</Text>
             <Text style={{ fontSize: 12, fontWeight: '700', color: C.muted }}>{sec.items.length} item{sec.items.length === 1 ? '' : 's'}</Text>
           </View>
-          {sec.items.map((it, i) => {
-            const off = it.status !== 'open';
-            return (
-              <Rise key={it.daily_menu_id} index={Math.min(si * 3 + i, 8)}>
-                <Pressable onPress={() => navigation.navigate('Dish', { item: it })} accessibilityRole="button" accessibilityLabel={`${it.dish.name}, ${rupees(it.price_paise)}${off ? ', sold out' : ''}`}>
-                  <Glass style={{ borderRadius: 24, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center', opacity: off ? 0.75 : 1 }}>
-                    <Plate uri={it.dish.image_url} size={84} {...plateColors(it.dish)} />
-                    <View style={{ flex: 1, gap: 5 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><DietMark diet={it.dish.diet} /><Text style={{ flex: 1, fontWeight: '800', fontSize: 16, color: C.ink }} numberOfLines={1}>{it.dish.name}</Text></View>
-                      {it.dish.description ? <Text numberOfLines={1} style={{ fontSize: 13, color: C.muted }}>{it.dish.description}</Text> : null}
-                      <BalanceBar balance={it.dish.balance} width={150} height={5} />
-                      {it.dish.reviewed || off ? (
-                        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                          {off ? <Tag label="Sold out" bg={C.bad} color={C.badInk} /> : null}
-                          {it.dish.reviewed ? <Tag label="✓ Dietitian reviewed" /> : null}
-                        </View>
-                      ) : null}
-                      {it.allergy_conflict ? <Text style={{ fontSize: 12, color: C.badInk, fontWeight: '700' }}>Contains your allergen</Text> : it.fits_preferences ? <Text style={{ fontSize: 12, color: C.teal, fontWeight: '700' }}>Suits your preferences</Text> : null}
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
-                        <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{rupees(it.price_paise)}<Text style={{ fontSize: 12, color: C.muted, fontWeight: '700' }}>{it.dish.kcal ? `  ·  ${it.dish.kcal} kcal` : ''}{!off && it.available <= 5 ? `  ·  ${it.available} left` : ''}</Text></Text>
-                        <AddButton item={it} />
-                      </View>
-                    </View>
-                  </Glass>
-                </Pressable>
-              </Rise>
-            );
-          })}
+          {sec.items.map((it, i) => (
+            <Rise key={it.daily_menu_id} index={Math.min(si * 3 + i, 8)}><DishRow it={it} onOpen={() => navigation.navigate('Dish', { item: it })} /></Rise>
+          ))}
         </View>
       ))}
       {data && !items.length ? <Muted style={{ textAlign: 'center', marginTop: 20 }}>No {(data.meal_label || 'lunch').toLowerCase()} menu yet. Please check again later or pick another meal.</Muted> : null}

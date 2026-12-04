@@ -94,7 +94,7 @@ export default function CheckoutScreen({ navigation }) {
           <Text style={{ flex: 1, fontWeight: '700', fontSize: 15, color: C.ink }}>{payText}</Text>
           <Text style={{ color: C.teal, fontWeight: '800' }}>Change</Text>
         </Pressable>
-        <Btn title={busy ? 'Placing order…' : quote ? `Pay ${rupees(quote.total_paise)}` : 'Checking price…'} icon={<Icon name="lock" size={18} color="#fff" />} onPress={() => place(false)} disabled={busy || !quote} />
+        <Btn accent="#1F8A4C" title={busy ? 'Placing order…' : quote ? `Pay ${rupees(quote.total_paise)}` : 'Checking price…'} icon={<Icon name="lock" size={18} color="#fff" />} onPress={() => place(false)} disabled={busy || !quote} />
       </>
     }>
       <Header title="Review your order" onBack={() => navigation.goBack()} />

@@ -39,7 +39,7 @@ export default function OrderScreen({ navigation, route }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <Backdrop />
+      {/* Clean background (concept design): no colour blobs. */}
       <ScrollView contentContainerStyle={{ paddingBottom: 40 + insets.bottom, gap: 16 }} refreshControl={<RefreshControl refreshing={busy} onRefresh={async () => { setBusy(true); await load(); setBusy(false); }} tintColor="#fff" />}>
         <View style={{ backgroundColor: stopped ? '#6B2A12' : C.teal, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, paddingTop: insets.top + 10, paddingHorizontal: 20, paddingBottom: 20, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

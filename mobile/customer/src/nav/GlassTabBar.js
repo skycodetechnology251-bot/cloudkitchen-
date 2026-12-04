@@ -19,25 +19,25 @@ export default function GlassTabBar({ state, navigation }) {
   const insets = useSafeAreaInsets();
   const cart = useCart();
   return (
-    <View style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 12) + 6, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-      <Glass strong style={{ flex: 1, height: 66, borderRadius: 999, flexDirection: 'row', padding: 6, gap: 4 }}>
+    <View style={{ position: 'absolute', left: 12, right: 12, bottom: Math.max(insets.bottom, 10) + 4, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+      {/* Solid brand bar (concept): white icons, the current tab on a lighter pill. */}
+      <View style={{ flex: 1, height: 66, borderRadius: 24, flexDirection: 'row', padding: 6, gap: 4, backgroundColor: C.teal, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 10 }}>
         {state.routes.map((route, i) => {
           const on = state.index === i;
           return (
             <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={LABEL[route.name] || route.name}
               onPress={() => navigation.navigate(route.name)}
-              style={{ flex: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? 'rgba(15,92,77,0.13)' : 'transparent' }}>
-              <Svg width={21} height={21} viewBox="0 0 24 24" fill="none" stroke={on ? C.teal : '#3F5E57'} strokeWidth={2}>{ICONS[route.name]}</Svg>
-              <Text style={{ fontSize: 11, fontWeight: '800', color: on ? C.teal : '#3F5E57', marginTop: 2 }}>{LABEL[route.name] || route.name}</Text>
+              style={{ flex: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? 'rgba(255,255,255,0.18)' : 'transparent' }}>
+              <Svg width={21} height={21} viewBox="0 0 24 24" fill="none" stroke={on ? '#fff' : 'rgba(255,255,255,0.75)'} strokeWidth={2}>{ICONS[route.name]}</Svg>
+              <Text style={{ fontSize: 11, fontWeight: '800', color: on ? '#fff' : 'rgba(255,255,255,0.8)', marginTop: 2 }}>{LABEL[route.name] || route.name}</Text>
             </Pressable>
           );
         })}
-      </Glass>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Basket, ${cart.count} items`} onPress={() => navigation.navigate('Checkout')}>
-        <Glass strong style={{ width: 66, height: 66, borderRadius: 33, alignItems: 'center', justifyContent: 'center' }}>
-          <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={C.teal} strokeWidth={2}><Path d="M5 8h14l-1.5 12h-11z" /><Path d="M9 8V6a3 3 0 0 1 6 0v2" /></Svg>
-          {cart.count > 0 ? <View style={{ position: 'absolute', top: 10, right: 10, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{cart.count}</Text></View> : null}
-        </Glass>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Basket, ${cart.count} items`} onPress={() => navigation.navigate('Checkout')}
+        style={{ width: 62, height: 62, borderRadius: 31, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1F8A4C', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 10 }}>
+        <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2}><Path d="M5 8h14l-1.5 12h-11z" /><Path d="M9 8V6a3 3 0 0 1 6 0v2" /></Svg>
+        {cart.count > 0 ? <View style={{ position: 'absolute', top: 6, right: 6, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#F4B400', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: C.ink, fontSize: 11, fontWeight: '800' }}>{cart.count}</Text></View> : null}
       </Pressable>
     </View>
   );

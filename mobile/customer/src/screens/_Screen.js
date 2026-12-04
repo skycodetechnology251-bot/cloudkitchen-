@@ -17,7 +17,7 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, bottom 
   ) : <View style={{ flex: 1, paddingTop: insets.top + 10, paddingHorizontal: 20, gap }}>{children}</View>;
   return (
     <View ref={root} collapsable={false} style={{ flex: 1, backgroundColor: C.bg }}>
-      <Backdrop />
+      {/* Clean background (concept design): no colour blobs. */}
       {body}
       {footer && !kb ? <Glass strong style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderRadius: 30, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, padding: 20, paddingBottom: 16 + insets.bottom, gap: 12 }}>{footer}</Glass> : null}
     </View>

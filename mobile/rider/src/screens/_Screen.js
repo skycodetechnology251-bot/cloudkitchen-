@@ -12,7 +12,7 @@ export function Screen({ children, refreshing, onRefresh, footer, bottom = 120 }
   const kb = useKeyboardPad(root); // keeps text boxes above the keyboard on every phone
   return (
     <View ref={root} collapsable={false} style={{ flex: 1, backgroundColor: R.bg }}>
-      <Backdrop colors={BLOBS} />
+      {/* Clean background (concept design). */}
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 10, paddingHorizontal: 20, paddingBottom: (footer ? 140 : bottom) + insets.bottom + kb, gap: 14 }}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={R.blue} /> : undefined} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {children}

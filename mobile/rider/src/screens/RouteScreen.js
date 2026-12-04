@@ -25,7 +25,7 @@ export default function RouteScreen({ navigation, route }) {
   if (b === undefined) return <View style={{ flex: 1, backgroundColor: R.bg }} />;
   if (!b || b.status !== 'picked_up') return (
     <View style={{ flex: 1, backgroundColor: R.bg, padding: 24, paddingTop: insets.top + 24, gap: 12 }}>
-      <Backdrop colors={BLOBS} />
+      {/* Clean background (concept design). */}
       <Text style={{ fontSize: 24, fontWeight: '800', color: R.ink }}>Route</Text>
       <Glass style={{ borderRadius: 24, padding: 20, gap: 8 }}>
         <Text style={{ fontSize: 17, fontWeight: '800', color: R.ink }}>{b ? 'Pick up your batch first' : 'No route yet'}</Text>
