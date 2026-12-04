@@ -14,9 +14,11 @@ export function openMaps(a) {
   Linking.openURL(Platform.OS === 'ios' ? `http://maps.apple.com/?daddr=${q}` : `google.navigation:q=${q}`).catch(() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${q}`));
 }
 
-export default function RouteScreen({ navigation }) {
+export default function RouteScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const [b, setB] = useState(undefined);
+  const [notice, setNotice] = useState(true);
+  React.useEffect(() => { setNotice(true); const t = setTimeout(() => setNotice(false), 9000); return () => clearTimeout(t); }, [route?.params?.notice]);
   const load = useCallback(async () => { try { const d = await api('/rider/today'); setB(d.batches.find((x) => x.status === 'picked_up') || d.batches.find((x) => x.status === 'accepted') || null); } catch (e) {} }, []);
   useFocusEffect(useCallback(() => { load(); const t = setInterval(load, 20000); return () => clearInterval(t); }, [load]));
 
@@ -52,6 +54,11 @@ export default function RouteScreen({ navigation }) {
             {next ? <Text style={{ fontSize: 13, color: R.muted }}>{leg.toFixed(1)} km · about {Math.max(2, Math.round(leg * 4))} min</Text> : null}
           </View>
         </Glass>
+        {route?.params?.notice && notice ? (
+          <Pressable onPress={() => setNotice(false)} accessibilityLiveRegion="polite" accessibilityLabel={route.params.notice} style={{ marginTop: 8, backgroundColor: '#E3F5EC', borderRadius: 16, padding: 12, flexDirection: 'row', gap: 8, alignItems: 'center', borderWidth: 1.5, borderColor: '#9FD9BC' }}>
+            <Icon name="check" size={20} color={R.green} /><Text style={{ flex: 1, color: '#0F4D2C', fontWeight: '800' }}>{route.params.notice}</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <Glass strong style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderRadius: 0, padding: 20, paddingBottom: 100 + insets.bottom, gap: 10 }}>

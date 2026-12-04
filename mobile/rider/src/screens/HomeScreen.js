@@ -14,7 +14,11 @@ function Offer({ b, onDone }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => { const t = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000); return () => clearInterval(t); }, []);
   useEffect(() => { if (left === 0) onDone(); }, [left]);
-  const respond = async (accept) => { try { setBusy(true); await api(`/rider/batches/${b.id}/respond`, { method: 'POST', body: { accept } }); } catch (e) { Alert.alert('Could not respond', e.message); } finally { setBusy(false); onDone(); } };
+  const respond = async (accept) => {
+    let msg = null;
+    try { setBusy(true); await api(`/rider/batches/${b.id}/respond`, { method: 'POST', body: { accept } }); msg = accept ? `Batch ${b.code} accepted ✓ Go to ${b.kitchen?.name || 'the kitchen'} to pick up.` : `Batch ${b.code} declined. It goes to another rider.`; }
+    catch (e) { Alert.alert('Could not respond', e.message); } finally { setBusy(false); onDone(msg); }
+  };
   const areas = [...new Set(b.stops.map((s) => s.address?.area).filter(Boolean))].join(', ');
   const slot = b.stops.find((s) => s.slot)?.slot;
   return (
@@ -23,12 +27,19 @@ function Offer({ b, onDone }) {
         <Text style={{ fontWeight: '800', color: '#8A5A00', letterSpacing: 0.6, fontSize: 12 }}>NEW BATCH · {b.code}</Text>
         <Text accessibilityLiveRegion="polite" style={{ fontWeight: '800', fontSize: 12, color: R.badgeInk, backgroundColor: R.amber, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' }}>Accept in 0:{String(left).padStart(2, '0')}</Text>
       </View>
-      <Text style={{ fontSize: 22, fontWeight: '800', color: R.ink }}>{b.stops.length} order{b.stops.length === 1 ? '' : 's'} · {km(pts(b)).toFixed(1)} km</Text>
-      <Text style={{ fontSize: 14, color: R.muted, lineHeight: 20 }}>Pick up at <Text style={{ fontWeight: '800', color: R.ink }}>{b.kitchen?.name}</Text>{'\n'}Deliver {slot ? slotLabel(slot) : 'at lunchtime'}{areas ? ` · ${areas}` : ''}</Text>
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-        <Pressable onPress={() => respond(false)} disabled={busy} accessibilityRole="button" style={{ flex: 1, minHeight: 50, borderRadius: 999, borderWidth: 1.5, borderColor: 'rgba(19,50,79,0.2)', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontWeight: '800', color: R.ink, fontSize: 15 }}>Decline</Text></Pressable>
-        <Pressable onPress={() => respond(true)} disabled={busy} accessibilityRole="button" style={{ flex: 1.4, minHeight: 50, borderRadius: 999, backgroundColor: R.blue, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontWeight: '800', color: '#fff', fontSize: 15 }}>Accept batch</Text></Pressable>
+      <Text style={{ fontSize: 26, fontWeight: '800', color: R.ink }}>{b.stops.length} order{b.stops.length === 1 ? '' : 's'} · {km(pts(b)).toFixed(1)} km</Text>
+      <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 12, gap: 8 }}>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Icon name="store" size={18} color={R.ink} /><Text style={{ flex: 1, fontSize: 15, color: R.ink }}>Pick up: <Text style={{ fontWeight: '800' }}>{b.kitchen?.name}</Text></Text></View>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Icon name="pin" size={18} color={R.ink} /><Text style={{ flex: 1, fontSize: 15, color: R.ink }}>Deliver: <Text style={{ fontWeight: '800' }}>{b.stops.length} location{b.stops.length === 1 ? '' : 's'}</Text>{areas ? ` · ${areas}` : ''}</Text></View>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Icon name="clock" size={18} color={R.ink} /><Text style={{ flex: 1, fontSize: 15, color: R.ink }}>{slot ? `Deliver ${slotLabel(slot)}` : 'Deliver in the meal slot'}</Text></View>
       </View>
+      {/* Accept is the one big action, low on the screen; Decline sits well apart below it. */}
+      <Pressable onPress={() => respond(true)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Accept batch ${b.code}`} style={{ minHeight: 58, borderRadius: 999, backgroundColor: R.blue, alignItems: 'center', justifyContent: 'center', marginTop: 6 }}>
+        <Text style={{ fontWeight: '800', color: '#fff', fontSize: 18 }}>{busy ? 'Please wait…' : 'Accept batch'}</Text>
+      </Pressable>
+      <Pressable onPress={() => respond(false)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Decline batch ${b.code}`} style={{ minHeight: 48, borderRadius: 999, borderWidth: 1.5, borderColor: 'rgba(19,50,79,0.2)', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginTop: 6 }}>
+        <Text style={{ fontWeight: '700', color: R.ink, fontSize: 15 }}>Decline</Text>
+      </Pressable>
     </View>
   );
 }
@@ -42,6 +53,8 @@ export default function HomeScreen({ navigation }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
   const [since, setSince] = useState(null);
+  const [notice, setNotice] = useState(null); // clear confirmation after accept / decline
+  const done = (msg) => { if (msg) { setNotice(msg); setTimeout(() => setNotice(null), 8000); } load(); };
   const watch = useRef(null);
 
   const load = useCallback(async () => { setBusy(true); try { setData(await api('/rider/today')); } catch (e) {} finally { setBusy(false); } }, []);
@@ -85,13 +98,26 @@ export default function HomeScreen({ navigation }) {
       </Rise>
 
       <Rise index={1}>
-        <View style={{ backgroundColor: data?.on_duty ? R.green : '#fff', borderRadius: 24, paddingHorizontal: 16, paddingVertical: 8 }}>
-          <Toggle value={!!data?.on_duty} onChange={setDuty} label={data?.on_duty ? 'On duty' : 'Off duty'}
-            note={data?.on_duty ? `Sharing location while on duty${since ? ' · since ' + since.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase() : ''}` : 'Go on duty to receive delivery batches.'} />
+        <View style={{ backgroundColor: data?.on_duty ? '#E3F5EC' : '#fff', borderRadius: 24, paddingHorizontal: 16, paddingVertical: 12, gap: 4, borderWidth: 2, borderColor: data?.on_duty ? R.green : 'rgba(19,50,79,0.1)' }}>
+          <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: '800', color: data?.on_duty ? '#0F4D2C' : R.ink }}>{data?.on_duty ? 'On duty' : 'Off duty'}</Text>
+          <Toggle value={!!data?.on_duty} onChange={setDuty} label={data?.on_duty ? 'Tap to go off duty' : 'Tap to go on duty'}
+            note={data?.on_duty ? `On duty since ${since ? since.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase() : 'now'}` : 'You receive delivery batches only while on duty.'} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon name="pin" size={16} color={data?.on_duty ? R.green : R.muted} />
+            <Text style={{ flex: 1, fontSize: 13, fontWeight: '700', color: data?.on_duty ? '#0F4D2C' : R.muted }}>
+              {data?.on_duty ? 'Sharing your location with the kitchen (about every 30 s while the app is open)' : 'Location is not shared while you are off duty'}
+            </Text>
+          </View>
         </View>
       </Rise>
 
-      {offers.map((b) => <Rise key={b.id} index={2}><Offer b={b} onDone={load} /></Rise>)}
+      {notice ? (
+        <View accessibilityLiveRegion="polite" style={{ backgroundColor: '#E3F5EC', borderRadius: 18, padding: 14, flexDirection: 'row', gap: 10, alignItems: 'center', borderWidth: 1.5, borderColor: '#9FD9BC' }}>
+          <Icon name="check" size={22} color={R.green} /><Text style={{ flex: 1, color: '#0F4D2C', fontWeight: '800', fontSize: 15 }}>{notice}</Text>
+        </View>
+      ) : null}
+
+      {offers.map((b) => <Rise key={b.id} index={2}><Offer b={b} onDone={done} /></Rise>)}
 
       {active.map((b, i) => (
         <Rise key={b.id} index={3 + i}>

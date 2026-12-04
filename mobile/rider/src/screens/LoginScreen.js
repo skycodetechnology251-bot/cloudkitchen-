@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Platform, Text, TextInput, View } from 'react-native';
-import { api } from '../shared/api';
+import { Linking } from 'react-native';
+import { api, SUPPORT } from '../shared/api';
 import { Btn, Field, Glass, Muted, Rise } from '../shared/ui';
 import { C } from '../shared/theme';
 import { Screen } from './_Screen';
@@ -41,6 +42,13 @@ export default function LoginScreen() {
         {error ? <Text style={{ color: C.badInk, fontWeight: '700' }}>{error}</Text> : null}
         <Btn accent={C.blue} title={busy ? 'Please wait…' : sent ? 'Log in' : 'Send code'} onPress={sent ? verify : send} disabled={busy || (sent && code.length < 6)} />
       </Glass></Rise>
+      {SUPPORT.phone || SUPPORT.whatsapp ? (
+        <Rise index={2}>
+          <Muted style={{ textAlign: 'center' }}>No code? <Text onPress={() => Linking.openURL(SUPPORT.phone ? `tel:${SUPPORT.phone}` : `https://wa.me/${String(SUPPORT.whatsapp).replace(/\D/g, '')}`)} style={{ color: C.blue, fontWeight: '800' }}>{SUPPORT.phone ? `Call support ${SUPPORT.phone}` : 'Message support on WhatsApp'}</Text></Muted>
+        </Rise>
+      ) : (
+        <Rise index={2}><Muted style={{ textAlign: 'center' }}>No code? Ask your kitchen manager to check your number.</Muted></Rise>
+      )}
     </Screen>
   );
 }

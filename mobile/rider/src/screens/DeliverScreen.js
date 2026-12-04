@@ -16,16 +16,31 @@ export default function DeliverScreen({ navigation, route }) {
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState(null);
   const [note, setNote] = useState('');
+  const [result, setResult] = useState(null); // 'delivered' | 'reported'
 
   const press = (k) => { setError(''); if (k === '⌫') setOtp((o) => o.slice(0, -1)); else if (k && otp.length < 4) setOtp((o) => o + k); };
   const deliver = async () => {
-    try { setBusy(true); await api(`/rider/stops/${stop.id}/deliver`, { method: 'POST', body: { otp } }); Alert.alert('Delivered ✓', `${stop.order_number} marked delivered.`); navigation.goBack(); }
+    try { setBusy(true); await api(`/rider/stops/${stop.id}/deliver`, { method: 'POST', body: { otp } }); setResult('delivered'); }
     catch (e) { setError(e.message); setOtp(''); } finally { setBusy(false); }
   };
   const report = async () => {
-    try { setBusy(true); await api(`/rider/stops/${stop.id}/problem`, { method: 'POST', body: { reason, note: note || null } }); Alert.alert('Reported', 'Operations have been told. Keep the package with you until they reply.'); navigation.goBack(); }
+    try { setBusy(true); await api(`/rider/stops/${stop.id}/problem`, { method: 'POST', body: { reason, note: note || null } }); setResult('reported'); }
     catch (e) { setError(e.message); } finally { setBusy(false); }
   };
+
+  if (result) {
+    const ok = result === 'delivered';
+    return (
+      <Screen footer={<Btn accent={R.blue} title="Back to my route" onPress={() => navigation.goBack()} />}>
+        <View style={{ height: 40 }} />
+        <View accessibilityLiveRegion="assertive" style={{ alignItems: 'center', gap: 12, backgroundColor: ok ? '#E3F5EC' : R.note, borderRadius: 30, padding: 28, borderWidth: 2, borderColor: ok ? R.green : R.amber }}>
+          <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: ok ? R.green : R.amber, alignItems: 'center', justifyContent: 'center' }}>{ok ? <Icon name="check" size={44} color="#fff" /> : <Text style={{ fontSize: 40 }}>!</Text>}</View>
+          <Text style={{ fontSize: 28, fontWeight: '800', color: R.ink, textAlign: 'center' }}>{ok ? 'Delivered' : 'Problem reported'}</Text>
+          <Text style={{ fontSize: 16, color: R.muted, textAlign: 'center', lineHeight: 22 }}>{ok ? `${stop.order_number} for ${stop.customer} is marked delivered.` : 'Operations have been told. Keep the package with you until they reply.'}</Text>
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen footer={<Btn accent={R.green} title={busy ? 'Checking…' : 'Confirm delivery'} onPress={deliver} disabled={busy || otp.length < 4} />}>

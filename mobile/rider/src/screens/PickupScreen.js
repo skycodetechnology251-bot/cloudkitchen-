@@ -24,7 +24,7 @@ export default function PickupScreen({ navigation, route }) {
   const toggle = (id) => setChecked((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   const all = checked.length === b.stops.length;
   const pickup = async () => {
-    try { setBusy(true); setError(''); await api(`/rider/batches/${b.id}/pickup`, { method: 'POST', body: { code: b.pickup_code, order_ids: checked } }); navigation.replace('Main', { screen: 'Route' }); }
+    try { setBusy(true); setError(''); await api(`/rider/batches/${b.id}/pickup`, { method: 'POST', body: { code: b.pickup_code, order_ids: checked } }); navigation.replace('Main', { screen: 'Route', params: { notice: `Pickup confirmed ✓ ${b.stops.length} package${b.stops.length === 1 ? '' : 's'} from ${b.kitchen?.name}. Start with stop 1.` } }); }
     catch (e) { setError(e.message); } finally { setBusy(false); }
   };
 

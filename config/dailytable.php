@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '1.13.2',
+    'version' => '1.14.0',
     'brand' => env('APP_BRAND', 'Daily Table'),
 
     // Mobile apps (mobile/customer, mobile/rider). Defaults; Admin → Integrations → Mobile apps
