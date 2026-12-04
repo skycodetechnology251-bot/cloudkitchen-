@@ -27,7 +27,14 @@ class SiteController extends Controller
         $zones = Cache::remember('site.zones', 600, fn () => Zone::whereIn('status', ['live', 'testing', 'draft'])->orderByRaw("CASE status WHEN 'live' THEN 0 WHEN 'testing' THEN 1 ELSE 2 END")->get(['id', 'name', 'slug', 'status']));
         $branches = $this->branchMenus(\App\Models\Kitchen::where('is_open', true)->orderBy('name')->get());
         $marquee = $branches->flatMap(fn ($b) => collect($b['meals'])->flatten(1))->pluck('dish.name')->unique()->values();
-        return view('site.home', ['seo' => $this->seo(), 'zones' => $zones, 'branches' => $branches, 'menuNames' => $marquee]);
+        // "Explore our meals": one card per dish category, with a dish photo when there is one.
+        $cats = Cache::remember('site.cats', 600, fn () => \App\Models\Dish::with('category:id,name')->where('is_active', true)->get()
+            ->groupBy(fn ($d) => $d->category?->name ?? 'Meals')
+            ->map(fn ($g, $name) => ['name' => $name, 'count' => $g->count(), 'image' => optional($g->first(fn ($d) => $d->image_path))->image_url,
+                'sample' => $g->take(3)->pluck('name')->join(', ')])
+            ->sortByDesc(fn ($c) => ($c['image'] ? 100 : 0) + $c['count'])->take(4)->values()->all());
+        $hero = \App\Support\Brand::heroImage() ?: collect($cats)->pluck('image')->filter()->first();
+        return view('site.home', ['seo' => $this->seo(), 'zones' => $zones, 'branches' => $branches, 'menuNames' => $marquee, 'cats' => $cats, 'hero' => $hero]);
     }
 
     public function area(Zone $zone)

@@ -126,6 +126,21 @@
 </div>
 </form>
 
+<section class="card" style="margin-top:18px" id="website-hero">
+  <h2 style="font-size:19px;display:flex;align-items:center;gap:10px"><span class="n t-amber" style="width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:15px">🍛</span> Website food photo</h2>
+  <p class="small muted" style="margin:4px 0 14px">The big photo next to "Fresh lunch, sorted by 10 AM." on the home page. Use one of your own dishes, shot from above in natural light. Without it, the website shows your dish photos, or a drawn plate.</p>
+  <form method="post" action="{{ route('admin.branding.hero') }}" enctype="multipart/form-data" class="row" style="gap:16px;align-items:flex-start;flex-wrap:wrap">@csrf
+    @php $hero = \App\Support\Brand::heroImage(); @endphp
+    <span style="width:220px;height:150px;border-radius:18px;border:1px solid var(--line);background:#F6F1E6 center/cover no-repeat;{{ $hero ? "background-image:url('".$hero."')" : '' }};display:grid;place-items:center;color:var(--muted);font-weight:700">{{ $hero ? '' : 'No photo yet' }}</span>
+    <div style="flex:1;min-width:240px">
+      <div class="field"><label for="hero">Choose a photo (JPG, PNG or WEBP, up to 6 MB)</label><input id="hero" name="hero" type="file" accept="image/png,image/jpeg,image/webp" style="padding:8px;background:#fff">
+        @error('hero')<div class="small" style="color:var(--bad-ink);font-weight:700">{{ $message }}</div>@enderror</div>
+      @if($hero)<label class="small" style="font-weight:700;display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" name="remove_hero" value="1" style="width:16px;height:16px"> Remove this photo</label>@endif
+      <button class="btn">Save website photo</button>
+    </div>
+  </form>
+</section>
+
 <section class="card" style="margin-top:18px" id="app-login">
   <h2 style="font-size:19px;display:flex;align-items:center;gap:10px"><span class="n t-blue" style="width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:15px">📱</span> Mobile app login screen</h2>
   <p class="small muted" style="margin:4px 0 14px">The first screen customers see. Add up to 5 photos (tall food photos look best); they slowly change one after another. Change them any time — the app shows the new ones the next time it opens.</p>

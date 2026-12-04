@@ -104,6 +104,13 @@ class Brand
         ];
     }
 
+    /** The website's main food photo set in Admin → Branding, or null. */
+    public static function heroImage(): ?string
+    {
+        $p = self::setting('brand', 'hero_image');
+        return $p ? \App\Support\Media::url($p) : null;
+    }
+
     public static function showName(): bool
     {
         return (string) self::setting('brand', 'show_name', '1') === '1';

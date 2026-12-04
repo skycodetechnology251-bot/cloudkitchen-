@@ -83,6 +83,26 @@ class BrandingController extends Controller
         return back()->with('status', 'App login screen saved. The apps show it the next time they open.');
     }
 
+    /** Website home page: one large food photo next to the headline (falls back to dish photos, then a drawn plate). */
+    public function websiteHero(Request $r)
+    {
+        $r->validate([
+            'hero' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:6144|dimensions:min_width=800,min_height=600',
+            'remove_hero' => 'nullable|boolean',
+        ], ['hero.mimes' => 'Upload the photo as JPG, PNG or WEBP.', 'hero.dimensions' => 'Use a photo at least 800 × 600 pixels (a wide, top-down food photo looks best).']);
+        $old = Setting::get('brand', 'hero_image');
+        if ($r->boolean('remove_hero') && $old) {
+            \App\Support\Media::delete($old);
+            Setting::put('brand', 'hero_image', null);
+        }
+        if ($file = $r->file('hero')) {
+            Setting::put('brand', 'hero_image', \App\Support\Media::store($file, 'website', $old));
+        }
+        \Illuminate\Support\Facades\Cache::forget('site.hero');
+        AuditService::log('settings.website_hero', null, ['photo' => (bool) Setting::get('brand', 'hero_image')]);
+        return back()->with('status', 'Website photo saved.');
+    }
+
     private function deleteLogo(): void
     {
         $old = Setting::get('brand', 'logo_path');

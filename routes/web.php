@@ -100,6 +100,7 @@ Route::middleware(['auth', 'role:admin,ops,kitchen_manager,kitchen_staff,cashier
         Route::get('branding', [Admin\BrandingController::class, 'show'])->name('branding');
         Route::post('branding', [Admin\BrandingController::class, 'update'])->middleware('throttle:20,1')->name('branding.update');
         Route::post('branding/app-login', [Admin\BrandingController::class, 'loginScreen'])->middleware('throttle:20,1')->name('branding.login');
+        Route::post('branding/website-hero', [Admin\BrandingController::class, 'websiteHero'])->middleware('throttle:20,1')->name('branding.hero');
         Route::put('settings/{group}', [Admin\SettingController::class, 'update'])->name('settings.update');
     });
     Route::middleware('perm:fin.reports')->group(function () {

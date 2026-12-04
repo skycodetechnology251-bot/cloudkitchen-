@@ -41,7 +41,7 @@
       <h1>Fresh lunch,<br>sorted by <span class="squiggle">10 AM.</span></h1>
       <p>Home-style breakfast, lunch, break-time snacks and dinner, cooked fresh in a kitchen near you. Order in the app before the cut-off and it arrives in the slot you choose.</p>
       <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-        <a href="{{ $seo['android_url'] ?: '#download' }}" class="s-btn leaf big">{!! $android !!}<span class="s2"><small>Order on the app</small>Get it on Android</span></a>
+        <a href="{{ $seo['android_url'] ?: '#download' }}" class="s-btn leaf big">Order lunch now <span aria-hidden="true">→</span></a>
         <a href="#menu" class="s-btn line big">See today's menu</a>
       </div>
       <ul class="proof" aria-label="Why Daily Table">
@@ -62,16 +62,28 @@
         <small>Now serving {{ $live->join(', ') ?: 'Chennai' }}{{ $seo['ios_url'] ? '' : ' · iPhone app later' }}</small>
       </form>
     </div>
-    <div class="hero-art">
-      <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
-      <div class="float-card" style="top:120px;left:0"><i style="background:linear-gradient(135deg,var(--lime),var(--leaf))">🥗</i><span>Balanced plate<small>grains · protein · veg · curd</small></span></div>
-      <div class="float-card" style="bottom:140px;right:0;animation-delay:1.5s"><i style="background:linear-gradient(135deg,var(--turmeric),var(--carrot))">🛵</i><span>Arrives 12 – 1 PM<small>track your rider live</small></span></div>
-      <div style="position:relative;transform:rotate(-6deg) translate(40px,-10px);z-index:1">
-        <div class="phone" style="width:254px"><div style="width:254px;height:549px"><img src="{{ asset('images/app/tracking.webp') }}" alt="Order tracking screen: arriving 12 to 1 PM, rider details, delivery code and order status" width="390" height="844" loading="lazy" decoding="async"></div></div>
-      </div>
-      <div style="position:relative;z-index:2;transform:translateX(-30px)">
-        <div class="phone" style="width:293px;padding:12px;border-radius:48px"><div style="width:293px;height:633px;border-radius:36px"><img src="{{ asset('images/app/home.webp') }}" alt="Home screen: lunch today question, offer banner, wallet reminder and today&#39;s balanced plate" width="390" height="844" loading="eager" decoding="async"></div></div>
-      </div>
+    <div class="hero-photo">
+      @if($hero)
+        <img src="{{ $hero }}" alt="A fresh Daily Table meal" width="900" height="900" fetchpriority="high">
+      @else
+        {{-- Drawn thali until a food photo is added in Admin → Branding --}}
+        <svg viewBox="0 0 520 520" role="img" aria-label="A home-style thali: rice, dal, curry, curd, roti and salad">
+          <defs><radialGradient id="pl" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#EDE6D6"/></radialGradient></defs>
+          <ellipse cx="270" cy="300" rx="235" ry="205" fill="#C9B79A" opacity=".35"/>
+          <circle cx="260" cy="270" r="225" fill="url(#pl)" stroke="#D9CDB6" stroke-width="6"/>
+          <circle cx="260" cy="270" r="190" fill="none" stroke="#E6DCC8" stroke-width="3"/>
+          <path d="M170 300c-10-60 40-110 100-105s95 55 80 105c-40 25-140 25-180 0Z" fill="#FFFBF0" stroke="#E3D6BB" stroke-width="3"/>
+          <g fill="#EFE5CF">@for($i = 0; $i < 18; $i++)<ellipse cx="{{ 185 + ($i * 37) % 150 }}" cy="{{ 245 + ($i * 23) % 50 }}" rx="7" ry="3" transform="rotate({{ ($i * 40) % 180 }} {{ 185 + ($i * 37) % 150 }} {{ 245 + ($i * 23) % 50 }})"/>@endfor</g>
+          <circle cx="345" cy="160" r="58" fill="#B7793A"/><circle cx="345" cy="160" r="48" fill="#F2B233"/><circle cx="330" cy="150" r="6" fill="#7BB342"/><circle cx="355" cy="170" r="5" fill="#7BB342"/>
+          <circle cx="400" cy="290" r="56" fill="#9A5A2B"/><circle cx="400" cy="290" r="46" fill="#D9542B"/><rect x="380" y="275" width="14" height="14" rx="3" fill="#F6E6C8"/><rect x="405" y="292" width="13" height="13" rx="3" fill="#F6E6C8"/><circle cx="398" cy="305" r="4" fill="#6FA62C"/>
+          <circle cx="330" cy="405" r="50" fill="#B9B2A3"/><circle cx="330" cy="405" r="41" fill="#FFFDF7"/><circle cx="318" cy="398" r="4" fill="#7BB342"/><circle cx="340" cy="412" r="3" fill="#7BB342"/>
+          <path d="M70 230c40-50 130-40 150 10-20 70-120 80-150-10Z" fill="#E8B86A"/><path d="M85 228c35-35 100-28 118 8" fill="none" stroke="#C98D3D" stroke-width="3" stroke-dasharray="4 8"/>
+          <g transform="translate(160 395)"><ellipse rx="52" ry="30" fill="#7BB342"/><circle cx="-18" cy="-6" r="12" fill="none" stroke="#C2185B" stroke-width="5"/><circle cx="12" cy="4" r="10" fill="none" stroke="#C2185B" stroke-width="5"/><circle cx="26" cy="-10" r="9" fill="#E8F5D0" stroke="#7BB342" stroke-width="2"/></g>
+          <path d="M440 120c20-30 50-30 60-10-25 5-40 15-60 10Z" fill="#7BB342"/><path d="M450 95c10-25 40-30 50-15-20 8-32 18-50 15Z" fill="#8CC63F"/>
+        </svg>
+      @endif
+      <div class="float-card fc1"><i style="background:linear-gradient(135deg,var(--lime),var(--leaf))">🥗</i><span>Balanced plate<small>grains · protein · veg · curd</small></span></div>
+      <div class="float-card fc2"><i style="background:linear-gradient(135deg,var(--turmeric),var(--carrot))">🛵</i><span>Your delivery slot<small>picked at checkout</small></span></div>
     </div>
   </div>
 </section>
@@ -81,24 +93,29 @@
   @for($i = 0; $i < 2; $i++)<span>@foreach($marquee as $name)<span>{{ $name }}</span><em>✿</em>@endforeach</span>@endfor
 </div></div>
 
-{{-- Explore our meals --}}
+{{-- Explore our meals: photo cards (concept) + when each meal arrives --}}
 <section class="meals-strip" aria-labelledby="meals-h">
   <div class="s-wrap">
-    <div class="ms-head"><h2 id="meals-h">Explore our meals</h2><a href="#menu" class="ms-link">See each kitchen's menu →</a></div>
-    <div class="ms-grid">
+    <div class="ms-head"><div><h2 id="meals-h" class="ul">Explore our meals</h2><p>Wholesome, homely meals for every part of your day.</p></div><a href="#menu" class="ms-link">See each kitchen's menu →</a></div>
+    @if($cats)
+      <div class="cat-grid">
+        @foreach($cats as $i => $c)
+          @php $tint = ['#E4F5E9', '#FFF5D6', '#FFEBDD', '#F8E5EF'][$i % 4]; @endphp
+          <a href="#menu" class="cat-card">
+            <span class="cat-img" style="background-color:{{ $tint }}{{ $c['image'] ? ";background-image:url('".$c['image']."')" : '' }}">@unless($c['image'])<span aria-hidden="true">{{ ['🍛', '🥘', '🍲', '🥗'][$i % 4] }}</span>@endunless</span>
+            <span class="cat-body" style="background:{{ $tint }}"><b>{{ $c['name'] }}</b><small>{{ \Illuminate\Support\Str::limit($c['sample'], 48) }}</small><span class="cat-go" aria-hidden="true">›</span></span>
+          </a>
+        @endforeach
+      </div>
+    @endif
+    <div class="ms-times" aria-label="Delivery times">
       @foreach(\App\Support\Meals::enabled() as $mk => $m)
         @php
           $cut = \Carbon\Carbon::createFromFormat('H:i', $m['cutoff'])->format('g:i A');
-          $slot = collect($m['slots'])->map(fn ($x) => str_replace('-', '–', $x));
           $from = \Carbon\Carbon::createFromFormat('H:i', explode('-', $m['slots'][0])[0])->format('g:i A');
           $to = \Carbon\Carbon::createFromFormat('H:i', explode('-', $m['slots'][count($m['slots']) - 1])[1])->format('g:i A');
         @endphp
-        <a href="#menu" class="ms-card" style="--mc:{{ $m['color'] }}">
-          <span class="ms-ico" aria-hidden="true">{{ $m['icon'] }}</span>
-          <b>{{ $m['label'] }}</b>
-          <span>Delivered {{ $from }} – {{ $to }}</span>
-          <small>Order by {{ $cut }}</small>
-        </a>
+        <span class="ms-t" style="--mc:{{ $m['color'] }}"><i aria-hidden="true">{{ $m['icon'] }}</i><b>{{ $m['label'] }}</b> {{ $from }} – {{ $to }} <small>· order by {{ $cut }}</small></span>
       @endforeach
     </div>
   </div>
