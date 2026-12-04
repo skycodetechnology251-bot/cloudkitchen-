@@ -62,6 +62,8 @@
     'avg' => '<path d="M4 18 10 12l4 4 6-8"/><path d="M15 8h5v5"/>',
     'pot' => '<path d="M4 10h16v4a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6v-4ZM2 10h20M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2"/>',
     'bike' => '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h6l3-7h3M9 7h4"/>',
+    'bell' => '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    'heart' => '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',
     'users' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"/>',
   ];
   $actions = array_values(array_filter([
@@ -108,7 +110,7 @@
   </div>
   @forelse($todo as $t)
     <a class="task {{ ! empty($t['urgent']) ? 't-urgent' : '' }}" href="{{ $t['href'] }}">
-      <span class="task-ico" aria-hidden="true">{{ $t['icon'] }}</span>
+      <span class="task-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{!! $svg[$t['kind'] ?? 'calendar'] !!}</svg></span>
       <span class="task-t"><b>{{ $t['text'] }}</b>@if(! empty($t['desc']))<span>{{ $t['desc'] }}</span>@endif</span>
       <span class="btn small">{{ $t['cta'] }} ›</span>
     </a>

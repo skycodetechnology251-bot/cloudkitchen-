@@ -34,10 +34,10 @@
   @foreach($branches as $i => $b)
     @php $tone = $tones[$i % count($tones)]; $st = $stats[$b->id] ?? null; @endphp
     <article class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column">
-      <div class="t-{{ $tone }}" style="padding:16px 18px;color:#fff">
+      <div class="bh bh-{{ $tone }}" style="padding:16px 18px">
         <div class="row between" style="flex-wrap:nowrap;gap:10px">
-          <div class="row" style="gap:8px;flex-wrap:nowrap"><b style="font-size:19px">{{ $b->name }}</b><span class="chip" style="background:rgba(255,255,255,.22);color:#fff">{{ $b->code }}</span></div>
-          <span class="chip" style="background:{{ $b->is_open ? 'rgba(255,255,255,.92)' : 'rgba(0,0,0,.25)' }};color:{{ $b->is_open ? '#167D49' : '#fff' }}">{{ $b->is_open ? '● Open' : 'Closed' }}</span>
+          <div class="row" style="gap:8px;flex-wrap:nowrap"><b style="font-size:19px">{{ $b->name }}</b><span class="chip" style="background:#fff;color:var(--ink)">{{ $b->code }}</span></div>
+          <span class="pill {{ $b->is_open ? 'open' : 'closed' }}">{{ $b->is_open ? '● Open' : 'Closed' }}</span>
         </div>
         <div style="opacity:.92;font-size:13px;margin-top:6px">{{ $b->address }}@if($b->city), {{ $b->city }}@endif</div>
       </div>

@@ -93,27 +93,27 @@ class DashboardController extends Controller
                     $doneTasks++;
                     continue;
                 }
-                $todo[] = ['tone' => 'amber', 'icon' => $m['icon'], 'text' => "Publish tomorrow's {$m['label']} menu".($kitchens->count() > 1 ? " · {$k->name}" : ''),
+                $todo[] = ['tone' => 'amber', 'kind' => 'calendar', 'icon' => $m['icon'], 'text' => "Publish tomorrow's {$m['label']} menu".($kitchens->count() > 1 ? " · {$k->name}" : ''),
                     'desc' => 'Pick the dishes so customers can order before the '.Carbon::createFromFormat('H:i', $m['cutoff'])->format('g:i A').' cut-off.',
                     'href' => route('admin.menus.index', ['kitchen' => $k->id, 'date' => $tomorrow, 'meal' => $mk]), 'cta' => 'Publish menu'];
             }
         }
         $waiting = $status['confirmed'] ?? 0;
         if ($waiting && $u->hasPermission('kitchen.board') && $kitchens->first()) {
-            $todo[] = ['tone' => 'blue', 'icon' => '🔔', 'text' => "{$waiting} new ".($waiting === 1 ? 'order is' : 'orders are').' waiting to be accepted', 'desc' => 'Accept them on the kitchen board so cooking can start.', 'urgent' => true, 'href' => route('admin.kitchen', $kitchens->first()), 'cta' => 'Open kitchen board'];
+            $todo[] = ['tone' => 'blue', 'kind' => 'bell', 'icon' => '🔔', 'text' => "{$waiting} new ".($waiting === 1 ? 'order is' : 'orders are').' waiting to be accepted', 'desc' => 'Accept them on the kitchen board so cooking can start.', 'urgent' => true, 'href' => route('admin.kitchen', $kitchens->first()), 'cta' => 'Open kitchen board'];
         }
         $low = DailyMenu::with('dish:id,name', 'kitchen:id,name')->whereDate('service_date', $today)->where('status', 'open')
             ->whereIn('kitchen_id', $kitchens->pluck('id'))->whereRaw('capacity - sold - reserved <= ?', [10])->orderByRaw('capacity - sold - reserved')->limit(6)->get();
         if ($low->count() && $u->hasPermission('menu.publish')) {
-            $todo[] = ['tone' => 'coral', 'icon' => '🍲', 'text' => $low->count().' '.($low->count() === 1 ? 'dish is' : 'dishes are').' almost sold out today', 'desc' => 'Add portions if the kitchen can cook more, or let them sell out.', 'href' => route('admin.menus.index', ['date' => $today]), 'cta' => 'Add portions'];
+            $todo[] = ['tone' => 'coral', 'kind' => 'pot', 'icon' => '🍲', 'text' => $low->count().' '.($low->count() === 1 ? 'dish is' : 'dishes are').' almost sold out today', 'desc' => 'Add portions if the kitchen can cook more, or let them sell out.', 'href' => route('admin.menus.index', ['date' => $today]), 'cta' => 'Add portions'];
         }
         $toReview = Dish::where('is_active', true)->whereNull('reviewed_at')->count();
         if ($toReview && $u->hasPermission('menu.edit')) {
-            $todo[] = ['tone' => 'purple', 'icon' => '🩺', 'text' => "{$toReview} ".($toReview === 1 ? 'dish is' : 'dishes are').' waiting for the dietitian', 'desc' => 'Check their nutrition details so they can show the dietitian tag.', 'href' => route('admin.dishes.index'), 'cta' => 'See dishes'];
+            $todo[] = ['tone' => 'purple', 'kind' => 'heart', 'icon' => '🩺', 'text' => "{$toReview} ".($toReview === 1 ? 'dish is' : 'dishes are').' waiting for the dietitian', 'desc' => 'Check their nutrition details so they can show the dietitian tag.', 'href' => route('admin.dishes.index'), 'cta' => 'See dishes'];
         }
         $riders = $ids === null ? User::where('on_duty', true)->count() : User::where('on_duty', true)->whereHas('kitchens', fn ($k) => $k->whereIn('kitchens.id', $ids))->count();
         if (! $riders && $meals->sum('open') > 0) {
-            $todo[] = ['tone' => 'coral', 'icon' => '🛵', 'text' => 'No rider is on duty but orders are waiting for delivery', 'desc' => 'Call a rider or ask one to switch on duty in the rider app.', 'urgent' => true, 'href' => route('admin.staff.index'), 'cta' => 'See staff'];
+            $todo[] = ['tone' => 'coral', 'kind' => 'bike', 'icon' => '🛵', 'text' => 'No rider is on duty but orders are waiting for delivery', 'desc' => 'Call a rider or ask one to switch on duty in the rider app.', 'urgent' => true, 'href' => route('admin.staff.index'), 'cta' => 'See staff'];
         }
 
         // Details (charts).

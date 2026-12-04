@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 class ZoneController extends CrudController
 {
     protected string $model = Zone::class;
-    protected string $title = 'Zones';
+    protected string $title = 'Delivery zones';
     protected string $route = 'admin.zones';
     protected array $columns = ['name' => 'Zone', 'city' => 'City', 'state' => 'State', 'status' => 'Status', 'version' => 'Boundary version'];
 

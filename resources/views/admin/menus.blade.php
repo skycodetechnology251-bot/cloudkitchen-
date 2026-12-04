@@ -1,5 +1,5 @@
 @extends('layouts.admin')
-@section('title', 'Daily menu')
+@section('title', 'Menus')
 @push('head')
 <style>
   .mp-week{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin}
@@ -34,7 +34,7 @@
   $d = \Carbon\Carbon::parse($date);
   $onCount = $menu->where('status', 'open')->count();
 @endphp
-<div class="row between"><div><h1>Daily menu</h1><p class="muted" style="margin:4px 0 0">Choose a day and a meal, tick the dishes, set price and portions, then press Save.</p></div>
+<div class="row between"><div><h1>Menus</h1><p class="muted" style="margin:4px 0 0">Choose a day and a meal, tick the dishes, set price and portions, then press Save.</p></div>
   <form method="get" class="row" style="flex-wrap:nowrap">
     <input type="hidden" name="meal" value="{{ $meal }}"><input type="hidden" name="date" value="{{ $date }}">
     @if($kitchens->count() > 1)<label for="mk" class="sr">Branch</label><select id="mk" name="kitchen" onchange="this.form.submit()">@foreach($kitchens as $k)<option value="{{ $k->id }}" @selected($kitchen?->id === $k->id)>{{ $k->name }}</option>@endforeach</select>@endif
