@@ -1,0 +1,9 @@
+pid=3082
+field bounds before: 
+screen 320 x 640, tapping 176 460 233 486
+  mInputShown=true
+field after: 
+    mGivenContentInsets=[0,419][0,0] mGivenVisibleInsets=[0,419][0,0]
+after skip pid=3082
+    topResumedActivity=ActivityRecord{a00587d u0 in.dailytable.app/.MainActivity t8}
+  ResumedActivity: ActivityRecord{a00587d u0 in.dailytable.app/.MainActivity t8}
