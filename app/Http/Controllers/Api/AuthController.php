@@ -27,6 +27,7 @@ class AuthController extends Controller
             'code' => ['required', 'digits:'.config('dailytable.otp.length')],
             'device' => ['nullable', 'string', 'max:60'],
             'google_link_token' => ['nullable', 'string'],
+            'name' => ['nullable', 'string', 'min:2', 'max:80'], // from the Sign up screen
         ]);
         $otp->verify($data['phone'], $data['code']);
 
@@ -37,7 +38,7 @@ class AuthController extends Controller
             $user = User::where('google_id', decrypt($data['google_link_token']))->first();
         }
         if (! $user) {
-            $user = User::create(['name' => 'New customer', 'phone' => $data['phone']]);
+            $user = User::create(['name' => trim($data['name'] ?? '') ?: 'New customer', 'phone' => $data['phone']]);
             $isNew = true;
         }
         $user->forceFill(['phone' => $data['phone'], 'phone_verified_at' => now(), 'last_seen_at' => now()])->save();

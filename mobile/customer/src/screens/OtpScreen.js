@@ -14,7 +14,7 @@ function Notice({ icon, bold, text, tone = 'bad' }) {
 }
 
 export default function OtpScreen({ navigation, route }) {
-  const { phone, googleLink } = route.params;
+  const { phone, googleLink, name } = route.params;
   const { signIn } = useAuth();
   const [code, setCode] = useState('');
   const [error, setError] = useState(null);
@@ -28,7 +28,7 @@ export default function OtpScreen({ navigation, route }) {
   const verify = async () => {
     try {
       setBusy(true); setError(null);
-      const r = await api('/auth/otp/verify', { method: 'POST', body: { phone, code, device: Platform.OS, google_link_token: googleLink } });
+      const r = await api('/auth/otp/verify', { method: 'POST', body: { phone, code, device: Platform.OS, google_link_token: googleLink, name: name || undefined } });
       await signIn(r);
     } catch (e) {
       const m = e.message || '';

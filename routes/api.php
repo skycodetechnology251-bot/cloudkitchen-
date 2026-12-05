@@ -14,7 +14,7 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/email/register', [Api\AuthController::class, 'emailRegister'])->middleware('throttle:10,1');
     Route::post('auth/email/login', [Api\AuthController::class, 'emailLogin'])->middleware('throttle:10,1');
     Route::get('banners', [Api\CatalogueController::class, 'banners']);
-    Route::get('app/login-screen', fn () => response()->json(collect(\App\Support\Brand::loginScreen())->except('paths')->all() + ['brand' => \App\Support\Brand::name(), 'logo' => \App\Support\Brand::logoAbsoluteUrl(), 'sms' => (bool) \App\Services\Messaging\SmsGateway::active()])->header('Cache-Control', 'public, max-age=60'));
+    Route::get('app/login-screen', fn () => response()->json(collect(\App\Support\Brand::loginScreen())->except('paths')->all() + ['brand' => \App\Support\Brand::name(), 'logo' => \App\Support\Brand::logoAbsoluteUrl(), 'sms' => (bool) \App\Services\Messaging\SmsGateway::active(), 'signup_points' => (int) config('dailytable.points.bonus.signup')])->header('Cache-Control', 'public, max-age=60'));
     Route::post('serviceability', [Api\CatalogueController::class, 'serviceability']);
     Route::get('dishes/{dish:slug}', [Api\CatalogueController::class, 'dish']);
     // Menus are public so guests can look around before signing in.

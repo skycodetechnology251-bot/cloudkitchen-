@@ -142,10 +142,10 @@ export default function LoginScreen({ navigation }) {
         {/* Bottom sheet: phone number */}
         <View onLayout={(e) => { sheetY.current = e.nativeEvent.layout.y; }} style={{ flex: 1, marginTop: -26, backgroundColor: '#fff', borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: 24, paddingTop: 26, paddingBottom: 30 + insets.bottom, gap: 14 }}>
           {useEmail ? (
-            <EmailForm signIn={signIn} smsOn={smsOn} onUsePhone={() => { setError(''); setMode('phone'); }} />
+            <EmailForm initialTab="login" signIn={signIn} smsOn={smsOn} onUsePhone={() => { setError(''); setMode('phone'); }} />
           ) : (
             <>
-            <View><Text style={{ fontSize: 26, fontWeight: '800', color: C.ink }}>Welcome 👋</Text><Muted style={{ fontSize: 15, marginTop: 2 }}>Enter your mobile number to log in or sign up.</Muted></View>
+            <View><Text style={{ fontSize: 26, fontWeight: '800', color: C.ink }}>Welcome 👋</Text><Muted style={{ fontSize: 15, marginTop: 2 }}>Enter your mobile number to log in.</Muted></View>
             <View onLayout={(e) => { fieldY.current = e.nativeEvent.layout.y; }} style={{ flexDirection: 'row', alignItems: 'stretch', minHeight: 60, borderRadius: 18, borderWidth: 2, borderColor: error ? C.badInk : focus ? '#1F8A4C' : '#E1E8E5', backgroundColor: '#F7FAF8', overflow: 'hidden' }}>
               <View style={{ paddingHorizontal: 16, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, borderRightWidth: 1, borderRightColor: '#E1E8E5' }}><Text style={{ fontSize: 18 }}>🇮🇳</Text><Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>+91</Text></View>
               <TextInput value={pretty} onChangeText={(t) => setPhone(t.replace(/\D/g, '').slice(0, 10))} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onSubmitEditing={send}
@@ -154,6 +154,10 @@ export default function LoginScreen({ navigation }) {
             </View>
             <Text style={{ fontSize: 13, color: error ? C.badInk : C.muted, fontWeight: error ? '700' : '500', marginTop: -6 }}>{error || "We'll send a 6-digit code by SMS."}</Text>
             <Btn title={busy ? 'Sending…' : 'Get OTP'} onPress={send} disabled={busy || phone.length < 10} accent="#1F8A4C" />
+              <Pressable onPress={() => navigation.navigate('Signup')} accessibilityRole="button" hitSlop={6}
+                style={{ minHeight: 50, borderRadius: 999, borderWidth: 1.5, borderColor: 'rgba(31,138,76,0.35)', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: C.ink, fontSize: 15 }}>New to Daily Table? <Text style={{ color: '#14603A', fontWeight: '800' }}>Create an account</Text></Text>
+              </Pressable>
               <Pressable onPress={() => { setError(''); setMode('email'); }} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 4 }}>
                 <Text style={{ color: '#14603A', fontWeight: '700', fontSize: 14 }}>Use email and password instead</Text>
               </Pressable>
@@ -184,8 +188,8 @@ export default function LoginScreen({ navigation }) {
 const field = { minHeight: 56, borderRadius: 16, borderWidth: 2, borderColor: '#E1E8E5', backgroundColor: '#F7FAF8', paddingHorizontal: 16, fontSize: 17, color: C.ink };
 
 /** Sign up / log in with email and password (no SMS needed). */
-function EmailForm({ signIn, smsOn, onUsePhone }) {
-  const [tab, setTab] = useState('signup');
+export function EmailForm({ signIn, smsOn, onUsePhone, initialTab = 'signup' }) {
+  const [tab, setTab] = useState(initialTab);
   const [f, setF] = useState({ name: '', email: '', phone: '', password: '', password2: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);

@@ -43,8 +43,14 @@ export function AuthProvider({ children }) {
   const signIn = useCallback(async ({ token, user: u }) => { await saveToken(token); setGuest(false); setUser(u); registerPush(); }, []);
   const skip = useCallback(() => setGuest(true), []);
   /** From guest mode back to the login screen (basket is kept). */
-  const askLogin = useCallback(() => setGuest(false), []);
+  const [entry, setEntry] = useState('Login'); // which screen opens when a guest leaves guest mode
+  const askLogin = useCallback(() => { setEntry('Login'); setGuest(false); }, []);
+  const askSignup = useCallback(() => { setEntry('Signup'); setGuest(false); }, []);
+  // Sign-up sheet for guests: shown once per app session, after their first "Add".
+  const [signupSheet, setSignupSheet] = useState(false);
+  const shown = React.useRef(false);
+  const nudgeSignup = useCallback(() => { if (!shown.current) { shown.current = true; setSignupSheet(true); } }, []);
   const signOut = useCallback(async () => { try { await api('/auth/logout', { method: 'POST' }); } catch (e) {} await saveToken(null); setUser(null); }, []);
 
-  return <Ctx.Provider value={{ ready, user, guest: !user && guest, setUser, refresh, signIn, signOut, skip, askLogin }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ready, user, guest: !user && guest, setUser, refresh, signIn, signOut, skip, askLogin, askSignup, entry, signupSheet, setSignupSheet, nudgeSignup }}>{children}</Ctx.Provider>;
 }

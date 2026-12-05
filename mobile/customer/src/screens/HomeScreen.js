@@ -157,7 +157,7 @@ const placeText = (a) => (!a ? null : a.gps ? `Current location · ${a.area}` : 
 const kitchenText = (k) => `${k.name}${k.distance_m ? ` · ${(k.distance_m / 1000).toFixed(1)} km` : ''}`;
 
 export default function HomeScreen({ navigation, route }) {
-  const { user, refresh, guest, askLogin } = useAuth();
+  const { user, refresh, guest, askLogin, askSignup } = useAuth();
   const cart = useCart();
   const [banners, setBanners] = useState([]);
   const [popup, setPopup] = useState(null);
@@ -302,8 +302,8 @@ export default function HomeScreen({ navigation, route }) {
         <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}><Icon name="bowl" size={20} color="#fff" /></View>
         <Text style={{ flex: 1, fontSize: 19, fontWeight: '800', color: C.ink }}>Daily Table</Text>
         {guest ? (
-          <Pressable onPress={askLogin} accessibilityRole="button" accessibilityLabel="Log in or sign up" style={{ paddingHorizontal: 16, height: 40, borderRadius: 999, backgroundColor: ACTION, justifyContent: 'center' }}>
-            <Text style={{ color: '#fff', fontWeight: '800' }}>Log in</Text>
+          <Pressable onPress={askLogin} accessibilityRole="button" accessibilityLabel="Log in" style={{ paddingHorizontal: 16, height: 40, borderRadius: 999, borderWidth: 1.5, borderColor: 'rgba(18,48,42,0.15)', justifyContent: 'center' }}>
+            <Text style={{ color: C.ink, fontWeight: '800' }}>Log in</Text>
           </Pressable>
         ) : <IconBtn label="Notifications" onPress={() => navigation.navigate('Notifications')} icon={<Icon name="bell" />} />}
       </Rise>
@@ -324,6 +324,23 @@ export default function HomeScreen({ navigation, route }) {
           <Pressable onPress={useCurrentLocation} accessibilityRole="button" style={{ marginTop: 8, paddingHorizontal: 4 }} hitSlop={6}><Text style={{ color: C.teal, fontWeight: '800', fontSize: 13 }}>📍 Use my current location instead</Text></Pressable>
         ) : null}
       </Rise>
+
+      {guest ? (
+        <Rise index={1}>
+          <View style={{ backgroundColor: '#0F5C4D', borderRadius: 22, padding: 16, gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }}>👋</Text></View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 17 }}>New to Daily Table?</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 2 }}>Create a free account to order, save addresses and track deliveries.</Text>
+              </View>
+            </View>
+            <Pressable onPress={askSignup} accessibilityRole="button" style={{ minHeight: 48, borderRadius: 999, backgroundColor: ACTION, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>Create free account</Text>
+            </Pressable>
+          </View>
+        </Rise>
+      ) : null}
 
       {active ? (
         <Rise index={1}>

@@ -8,6 +8,7 @@ import Plate, { plateColors } from '../shared/Plate';
 import { C } from '../shared/theme';
 import { Screen } from './_Screen';
 import { useCart } from '../cart';
+import { useAuth } from '../auth';
 import ContextBar from './_Context';
 
 /** Green (veg) / red (non-veg) / amber (egg) food mark, as on Indian packaging. */
@@ -22,15 +23,18 @@ export function DietMark({ diet }) {
 /** Add button that turns into − n + once in the basket. Warns before adding an allergen. */
 export function AddButton({ item }) {
   const cart = useCart();
+  const { guest, nudgeSignup } = useAuth();
   const q = cart.qty(item.daily_menu_id);
+  // Guests can fill a basket; after the first dish a sheet invites them to sign up (once per session).
+  const put = (it) => { cart.add(it); if (guest) setTimeout(nudgeSignup, 400); };
   const add = () => {
     if (cart.otherMeal(item) && !q) {
-      Alert.alert('Start a new basket?', 'Your basket has a different meal. One order is for one meal (for example lunch or dinner). Start a new basket with this dish?', [{ text: 'Keep basket', style: 'cancel' }, { text: 'Start new basket', onPress: () => cart.add(item) }]);
+      Alert.alert('Start a new basket?', 'Your basket has a different meal. One order is for one meal (for example lunch or dinner). Start a new basket with this dish?', [{ text: 'Keep basket', style: 'cancel' }, { text: 'Start new basket', onPress: () => put(item) }]);
       return;
     }
     if (item.allergy_conflict && !q) {
-      Alert.alert('Contains your allergen', `${item.dish.name} contains ${(item.dish.allergens || []).join(', ')}. Add it anyway?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Add anyway', style: 'destructive', onPress: () => cart.add(item) }]);
-    } else cart.add(item);
+      Alert.alert('Contains your allergen', `${item.dish.name} contains ${(item.dish.allergens || []).join(', ')}. Add it anyway?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Add anyway', style: 'destructive', onPress: () => put(item) }]);
+    } else put(item);
   };
   if (item.status !== 'open') return <View style={{ height: 40, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(18,48,42,0.12)', justifyContent: 'center' }}><Text style={{ color: C.muted, fontWeight: '700', fontSize: 13 }}>Sold out</Text></View>;
   if (!q) return <Pressable onPress={add} accessibilityRole="button" accessibilityLabel={`Add ${item.dish.name}`} hitSlop={4} style={{ height: 40, paddingHorizontal: 16, borderRadius: 999, backgroundColor: ACTION, flexDirection: 'row', alignItems: 'center', gap: 4 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>Add</Text><Text style={{ color: '#fff', fontWeight: '800', fontSize: 18, marginTop: -2 }}>+</Text></Pressable>;

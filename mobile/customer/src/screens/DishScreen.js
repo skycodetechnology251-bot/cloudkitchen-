@@ -8,6 +8,7 @@ import Plate, { plateColors } from '../shared/Plate';
 import { C } from '../shared/theme';
 import { Header, Screen } from './_Screen';
 import { useCart } from '../cart';
+import { useAuth } from '../auth';
 import { DietMark } from './MenuScreen';
 
 const INFO = {
@@ -44,7 +45,8 @@ export default function DishScreen({ navigation, route }) {
     const next = fav ? list.filter((x) => x !== d.id) : [...list, d.id];
     await SecureStore.setItemAsync('dt_favs', JSON.stringify(next)); setFav(!fav);
   };
-  const add = () => { for (let i = 0; i < qty; i++) cart.add(item); navigation.goBack(); };
+  const { guest, nudgeSignup } = useAuth();
+  const add = () => { for (let i = 0; i < qty; i++) cart.add(item); navigation.goBack(); if (guest) setTimeout(nudgeSignup, 500); };
   const tags = [d.fibre_g >= 8 && 'High fibre', d.protein_g >= 18 && 'High protein', d.sodium === 'low' && 'Low salt', (d.allergens || []).length === 0 && 'No major allergens', d.balance?.dairy > 0 && 'Gut friendly (curd)'].filter(Boolean);
   const nutr = [['Protein', d.protein_g, 30, C.protein], ['Fibre', d.fibre_g, 12, C.veg], ['Carbs', d.carbs_g, 120, C.grains], ['Fat', d.fat_g, 30, C.dairy]];
 
